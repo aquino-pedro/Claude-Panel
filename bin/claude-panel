@@ -114,7 +114,7 @@ if [ "$CMD" = "update" ] || [ "$CMD" = "-up" ]; then
         echo "Could not fast-forward update (offline or diverged history)." >&2
         exit 1
     fi
-    chmod +x "$ROOT/bin/claude-panel" "$ROOT/scripts/launch.sh" "$ROOT/scripts/bridge.py" 2>/dev/null || true
+    chmod +x "$ROOT/bin/claude-panel" "$ROOT/scripts/launch.sh" "$ROOT/scripts/bridge.py" "$ROOT/scripts/waybar.sh" 2>/dev/null || true
 
     if [ "$(git -C "$ROOT" rev-parse HEAD)" = "$old_head" ]; then
         echo "Claude Panel v${before} is already up to date."

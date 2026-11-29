@@ -3,15 +3,16 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-// The Claude Panel on screen: a full-screen overlay that only takes the pointer over the card (or the folded dome)
+// The Claude Panel on screen: an overlay below the Waybar that only takes the pointer over the card
 // and the keyboard only while the open Studio shows, so the rest of the desktop keeps working.
 PanelWindow {
     id: win
     property var targetScreen: null
-    // where the launch streak starts (the bottom-left corner, where the folded dome rests)
-    property real startX: 10 + 29
-    property real startY: (targetScreen ? targetScreen.height : 1080) - 10 - 29
-    property real startHoleR: 25
+    // where the streak starts and folds back to: right under the ✻ Waybar module
+    // shortcut: fixed x of that module in the current bar layout, move it if the left modules change
+    property real startX: 87
+    property real startY: 2
+    property real startHoleR: 10
     readonly property alias experience: experience
     signal finished()
     // set by the shell controller so toggle keybinds can fold and unfold it
@@ -26,7 +27,7 @@ PanelWindow {
     WlrLayershell.namespace: "claude-panel"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: experience.wantsKeyboard ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
+    exclusionMode: ExclusionMode.Normal     // stays below the Waybar instead of covering it
     anchors { left: true; right: true; top: true; bottom: true }
     color: "transparent"
 

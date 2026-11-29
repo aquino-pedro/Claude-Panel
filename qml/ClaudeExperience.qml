@@ -1,12 +1,11 @@
 import QtQuick
-import QtQuick.Shapes
+import Quickshell
 
 // Shared Claude Welcome + Login (Auth Gate) + Studio Type C experience:
 // - Open: orange-gold energy streak from bottom-left -> layered bottom-left -> top-right liquid wave ->
 //   After Effects-inspired Welcome Hero -> Login Auth Gate (`!loggedIn`) or Studio Type C (`loggedIn`).
-// - Fold ("↙ พับเก็บ", signed-in Studio only): reverse liquid wave peels the card back (top-right -> bottom-left),
-//   fires an orange-gold bullet down to the bottom-left corner, pops the corner dome and Clawd waves twice!
-//   After waving: stands still when Idle (`!agentRunning`), or sits typing at a mini laptop when Running!
+// - Fold (signed-in Studio only): reverse liquid wave peels the card back and hides it; Claude keeps working.
+//   The state (idle / working / attention, open / hidden) goes to a Waybar module instead of a corner dome.
 Item {
     id: stage
 
@@ -36,32 +35,20 @@ Item {
     signal loginLinkOpened(string url)
     signal sfxRequested(string file, real volume)
 
-    readonly property real cardW: Math.min(width - 60, 1380)
-    readonly property real cardH: Math.min(height - 50, 770)
+    // the same share of the screen it takes on the 1366x768 laptop, so a bigger monitor gets a bigger panel
+    readonly property real cardW: Math.round(width * 0.955)
+    readonly property real cardH: Math.round(height * 0.93)
     readonly property real cardX: Math.round((width - cardW) * 0.5)
     readonly property real cardY: Math.round((height - cardH) * 0.5)
     readonly property real cardCenterX: cardX + cardW * 0.5
     readonly property real cardCenterY: cardY + cardH * 0.5
 
-    // the folded dome stays small so it never gets in the way (half of the first design)
-    readonly property real domeBaseW: 38
-    readonly property real domeBaseH: 33
-    property real domeW: domeHover.hovered ? domeBaseW + 4 : domeBaseW
-    property real domeH: domeHover.hovered ? domeBaseH + 3 : domeBaseH
-    Behavior on domeW { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-    Behavior on domeH { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-
-    readonly property real domeTargetX: frameInset
-    readonly property real domeTargetY: height - frameInset - domeH
-    readonly property real domeCenterX: frameInset + domeBaseW * 0.5
-    readonly property real domeCenterY: height - frameInset - domeBaseH * 0.5
-
-    // Exposed for PanelWindow pointer mask
-    readonly property bool capturePointer: boxP > 0.01 || domeP > 0.01
-    readonly property real maskX: boxP > 0.01 ? shellBox.x : cornerDome.x
-    readonly property real maskY: boxP > 0.01 ? shellBox.y : cornerDome.y
-    readonly property real maskW: boxP > 0.01 ? shellBox.width : cornerDome.width
-    readonly property real maskH: boxP > 0.01 ? shellBox.height : cornerDome.height
+    // Exposed for PanelWindow pointer mask (folded: nothing on screen, every click goes to the desktop)
+    readonly property bool capturePointer: boxP > 0.01
+    readonly property real maskX: shellBox.x
+    readonly property real maskY: shellBox.y
+    readonly property real maskW: shellBox.width
+    readonly property real maskH: shellBox.height
 
     property real bulletP: 0
     property real burstP: 0
@@ -71,20 +58,49 @@ Item {
     property real studioP: inStudio ? 1 : 0
     Behavior on studioP { enabled: !stage.still; NumberAnimation { duration: 560; easing.type: Easing.InOutCubic } }
 
-    // Fold / corner dome choreography state
+    // Fold choreography state
     property bool folded: false
-    property bool bulletFromDome: false
-    property bool cornerGreetDone: false
     property real studioFoldOut: 0
     property real foldBulletP: 0
     property real foldBurstP: 0
-    property real domeP: 0
     property real exitP: 0
 
-    // Brief CornerRevolver origin marker opacity: visible only during initial Replay All launch
-    readonly property real introOriginOpacity: (!bulletFromDome && !folded && domeP < 0.05 && introFlow.running)
-        ? Math.max(0, 1 - burstP * 1.45)
-        : 0
+    // ---------- Waybar module (scripts/waybar.sh prints this file; signal RTMIN+12 makes Waybar read it now) ----------
+    // "done" after Claude finishes, until the panel is opened, hidden or moved, or a new prompt starts
+    property bool justDone: false
+    onFoldedChanged: justDone = false
+    Connections {
+        target: claudeStore
+        function onAgentRunningChanged() {
+            if (claudeStore.agentRunning) stage.justDone = false;
+            // later: on SessionEnd agentRunning drops before sessionLive does, and that is no "done"
+            else Qt.callLater(() => stage.justDone = claudeStore.sessionLive && !claudeStore.needsAttention);
+        }
+    }
+    readonly property string barState: !loggedIn ? "idle"
+        : claudeStore.needsAttention ? "attention" : claudeStore.agentRunning ? "working" : (justDone ? "done" : "idle")
+    function pango(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    readonly property string barJson: {
+        const lines = [!loggedIn ? "Entre na sua conta pelo painel"
+            : barState === "attention" ? "Claude precisa de você" + (claudeStore.attentionText ? ": " + pango(claudeStore.attentionText) : "")
+            : barState === "working" ? "Claude trabalhando…" : barState === "done" ? "Claude terminou ✓" : "Claude parado"];
+        lines.push("Pasta: " + pango(claudeStore.shortPath(claudeStore.cwd)));
+        lines.push(folded ? "Clique para abrir" : "Clique para esconder");
+        return JSON.stringify({ text: barState, alt: barState, class: [barState, folded ? "hidden" : "open"],
+                                tooltip: lines.join("\n") });
+    }
+    readonly property string barFile: claudeStore.runDir + "/waybar.json"
+    onBarJsonChanged: barTimer.restart()
+    Timer {     // a burst of hook events becomes one write
+        id: barTimer; interval: 150
+        onTriggered: Quickshell.execDetached(["sh", "-c",
+            'printf "%s\\n" "$2" > "$1.tmp" && mv -f "$1.tmp" "$1"; pkill -RTMIN+12 -x waybar', "_", stage.barFile, stage.barJson])
+    }
+    // no file = "off" in waybar.sh (panel closed, the daemon may still run)
+    function clearBar() {
+        barTimer.stop();
+        Quickshell.execDetached(["sh", "-c", 'rm -f "$1"; pkill -RTMIN+12 -x waybar', "_", barFile]);
+    }
 
     // closing like any window (SUPER + X over the panel): the exit fade, then the session ends
     function close() {
@@ -102,14 +118,8 @@ Item {
         if (!loggedIn && folded) {
             foldFlow.stop();
             unfoldFlow.stop();
-            cornerGreetDone = false;
-            cornerClawd.resetPose();
             folded = false;
-            bulletFromDome = false;
-            domeP = 0;
             studioFoldOut = 0;
-            foldBulletP = 0;
-            foldBurstP = 0;
             boxP = 1;
             ambient = 1;
         }
@@ -118,9 +128,6 @@ Item {
     function startFold() {
         if (!loggedIn || folded || foldFlow.running || unfoldFlow.running) return;
         folded = true;
-        bulletFromDome = true;
-        cornerGreetDone = false;
-        cornerClawd.resetPose();
         bulletP = 0;
         burstP = 0;
         foldBulletP = 0;
@@ -130,7 +137,6 @@ Item {
 
     function startUnfold() {
         if (!folded || foldFlow.running || unfoldFlow.running) return;
-        bulletFromDome = true;
         unfoldFlow.restart();
     }
 
@@ -140,15 +146,9 @@ Item {
         unfoldFlow.stop();
         introFlow.stop();
         hero.reset();
-        cornerClawd.resetPose();
         folded = false;
-        bulletFromDome = false;
-        cornerGreetDone = false;
         inStudio = false;
         studioFoldOut = 0;
-        foldBulletP = 0;
-        foldBurstP = 0;
-        domeP = 0;
         exitP = 0;
         bulletP = 0;
         burstP = 0;
@@ -163,15 +163,9 @@ Item {
         unfoldFlow.stop();
         introFlow.stop();
         hero.reset();
-        cornerClawd.resetPose();
         folded = false;
-        bulletFromDome = false;
-        cornerGreetDone = false;
         inStudio = false;
         studioFoldOut = 0;
-        foldBulletP = 0;
-        foldBurstP = 0;
-        domeP = 0;
         exitP = 0;
         bulletP = 1;
         burstP = 1;
@@ -201,9 +195,10 @@ Item {
     Component.onCompleted: {
         if (still) { bulletP = 1; burstP = 1; boxP = 1; ambient = 1; inStudio = true; }
         else if (autoStart) introFlow.start();
+        barTimer.start();
     }
 
-    // Launch flow: corner streak -> bottom-left to top-right liquid wave -> Welcome Hero
+    // Launch flow: streak from the Waybar icon -> top-left to bottom-right liquid wave -> Welcome Hero
     SequentialAnimation {
         id: introFlow
         ScriptAction { script: stage.sfxRequested("claude/shot.wav", 0.65) }
@@ -223,8 +218,7 @@ Item {
         }
     }
 
-    // Fold flow: reverse liquid wipe (top-right -> bottom-left) + orange streak to corner ->
-    // corner impact burst + dome pop + Clawd waves twice -> settles to Idle or Typing
+    // Fold flow: reverse liquid wipe (bottom-right -> top-left) + streak back up to the Waybar icon
     SequentialAnimation {
         id: foldFlow
         ParallelAnimation {
@@ -240,42 +234,25 @@ Item {
                 NumberAnimation { target: stage; property: "foldBulletP"; from: 0; to: 1; duration: 170; easing.type: Easing.InQuad }
             }
         }
-        ParallelAnimation {
-            NumberAnimation { target: stage; property: "foldBurstP"; from: 0; to: 1; duration: 340; easing.type: Easing.OutCubic }
-            NumberAnimation { target: stage; property: "domeP"; from: 0; to: 1; duration: 280; easing.type: Easing.OutBack; easing.overshoot: 1.25 }
-            ScriptAction { script: cornerClawd.waveTwice() }
-        }
+        NumberAnimation { target: stage; property: "foldBurstP"; from: 0; to: 1; duration: 340; easing.type: Easing.OutCubic }
     }
 
-    // Unfold flow: dome pulls in -> fires orange-gold streak straight from the resting corner dome -> opens into Studio
+    // Unfold flow: streak from the Waybar icon -> the liquid wave opens the card straight into the Studio
     SequentialAnimation {
         id: unfoldFlow
         ScriptAction {
             script: {
-                stage.cornerGreetDone = false;
-                cornerClawd.resetPose();
                 stage.studioFoldOut = 0;
-                stage.bulletFromDome = true;
                 stage.bulletP = 0;
                 stage.burstP = 0;
                 stage.foldBulletP = 0;
                 stage.foldBurstP = 0;
                 stage.inStudio = true;
+                stage.folded = false;
+                stage.sfxRequested("claude/shot.wav", 0.56);
             }
         }
-        ParallelAnimation {
-            NumberAnimation { target: stage; property: "domeP"; from: 1; to: 0; duration: 135; easing.type: Easing.InCubic }
-            SequentialAnimation {
-                PauseAnimation { duration: 85 }
-                ScriptAction {
-                    script: {
-                        stage.folded = false;
-                        stage.sfxRequested("claude/shot.wav", 0.56);
-                    }
-                }
-                NumberAnimation { target: stage; property: "bulletP"; from: 0; to: 1; duration: 145; easing.type: Easing.OutQuad }
-            }
-        }
+        NumberAnimation { target: stage; property: "bulletP"; from: 0; to: 1; duration: 145; easing.type: Easing.OutQuad }
         ParallelAnimation {
             NumberAnimation { target: stage; property: "burstP"; from: 0; to: 1; duration: 360; easing.type: Easing.OutCubic }
             NumberAnimation { target: stage; property: "boxP"; from: 0; to: 1; duration: 450; easing.type: Easing.Linear }
@@ -290,29 +267,29 @@ Item {
     SequentialAnimation {
         id: exitFlow
         NumberAnimation { target: stage; property: "exitP"; from: 0; to: 1; duration: 300; easing.type: Easing.InOutSine }
-        ScriptAction { script: { claudeStore.stopSession(); stage.finished(); } }
+        ScriptAction { script: { claudeStore.stopSession(); stage.clearBar(); stage.finished(); } }
     }
 
-    // Launch / Unfold energy streak (from CornerRevolver on initial open, or from corner dome on unfold -> card center)
+    // Open / unfold energy streak (Waybar icon -> card center)
     LaunchBullet {
         anchors.fill: parent
-        holeR: stage.bulletFromDome ? 9 : stage.startHoleR
-        fromX: stage.bulletFromDome ? stage.domeCenterX : stage.startX
-        fromY: stage.bulletFromDome ? stage.domeCenterY : stage.startY
+        holeR: stage.startHoleR
+        fromX: stage.startX
+        fromY: stage.startY
         toX: stage.cardCenterX
         toY: stage.cardCenterY
         progress: stage.bulletP
         burst: stage.burstP
     }
 
-    // Fold energy streak (card center -> bottom-left corner dome)
+    // Fold energy streak (card center -> Waybar icon)
     LaunchBullet {
         anchors.fill: parent
-        holeR: 9
+        holeR: stage.startHoleR
         fromX: stage.cardCenterX
         fromY: stage.cardCenterY
-        toX: stage.domeCenterX
-        toY: stage.domeCenterY
+        toX: stage.startX
+        toY: stage.startY
         progress: stage.foldBulletP
         burst: stage.foldBurstP
     }
@@ -446,110 +423,6 @@ Item {
                 property color crest: "#E47849"
                 fragmentShader: stage.shaderUrl
             }
-        }
-    }
-
-    // Concave fillet joins around the bottom-left folded dome
-    Shape {
-        id: frameJoins
-        anchors.fill: parent
-        visible: stage.domeP > 0.35
-        opacity: Math.max(0, Math.min(1, (stage.domeP - 0.35) / 0.55)) * (1 - stage.exitP)
-        preferredRendererType: Shape.CurveRenderer
-
-        readonly property real joinR: 8
-        readonly property real bx: cornerDome.x
-        readonly property real by: cornerDome.y
-        readonly property real bw: cornerDome.width
-        readonly property real bh: cornerDome.height
-
-        ShapePath {
-            strokeColor: "transparent"
-            fillColor: "#141110"
-            startX: frameJoins.bx; startY: frameJoins.by - frameJoins.joinR
-            PathLine { x: frameJoins.bx; y: frameJoins.by + 1 }
-            PathLine { x: frameJoins.bx + frameJoins.joinR; y: frameJoins.by + 1 }
-            PathArc {
-                x: frameJoins.bx; y: frameJoins.by - frameJoins.joinR
-                radiusX: frameJoins.joinR; radiusY: frameJoins.joinR
-                direction: PathArc.Clockwise
-            }
-        }
-        ShapePath {
-            strokeColor: "transparent"
-            fillColor: "#141110"
-            startX: frameJoins.bx + frameJoins.bw + frameJoins.joinR; startY: frameJoins.by + frameJoins.bh
-            PathLine { x: frameJoins.bx + frameJoins.bw - 1; y: frameJoins.by + frameJoins.bh }
-            PathLine { x: frameJoins.bx + frameJoins.bw - 1; y: frameJoins.by + frameJoins.bh - frameJoins.joinR }
-            PathArc {
-                x: frameJoins.bx + frameJoins.bw + frameJoins.joinR; y: frameJoins.by + frameJoins.bh
-                radiusX: frameJoins.joinR; radiusY: frameJoins.joinR
-                direction: PathArc.Counterclockwise
-            }
-        }
-    }
-
-    // STAGE 3: FOLDED CORNER DOME (pops out when fold streak lands, shows Clawd waving -> Idle / Typing)
-    Item {
-        id: cornerDome
-        visible: stage.domeP > 0.01
-        opacity: Math.min(1, stage.domeP * 1.35) * (1 - stage.exitP)
-        x: stage.domeTargetX
-        y: stage.domeTargetY
-        width: stage.domeW
-        height: stage.domeH
-        transform: Scale {
-            origin.x: 0
-            origin.y: cornerDome.height
-            xScale: Math.max(0.05, stage.domeP)
-            yScale: Math.max(0.05, stage.domeP)
-        }
-
-        HoverHandler { id: domeHover }
-
-        Rectangle {
-            anchors.fill: parent
-            topRightRadius: Math.min(width, height) * 0.72
-            topLeftRadius: 0
-            bottomLeftRadius: 0
-            bottomRightRadius: 0
-            color: "#141110"
-            border.width: 1
-            border.color: domeHover.hovered ? "#BAE2774A" : (stage.agentRunning ? "#7AE2774A" : "#4CE2774A")
-        }
-
-        // Subtle orange status glow behind Clawd while actively running
-        Image {
-            visible: stage.agentRunning && stage.cornerGreetDone
-            anchors.centerIn: cornerClawd
-            source: "assets/glow-orb.svg"
-            sourceSize: Qt.size(32, 32)
-            smooth: true
-            width: 29
-            height: 29
-            opacity: 0.45
-        }
-
-        ClawdMascot {
-            id: cornerClawd
-            anchors.centerIn: parent
-            anchors.horizontalCenterOffset: (stage.folded && stage.cornerGreetDone && stage.agentRunning) ? 0 : -1
-            anchors.verticalCenterOffset: 1
-            unit: 1.25
-            initialDelay: 60
-            bodyColor: "#E2774A"
-            autoWave: false
-            typing: stage.folded && stage.cornerGreetDone && stage.agentRunning && stage.domeP > 0.85
-            scale: domeHover.hovered ? 1.07 : 1.0
-            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-            onWaveFinished: stage.cornerGreetDone = true
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            enabled: stage.folded && stage.domeP > 0.8
-            cursorShape: Qt.PointingHandCursor
-            onClicked: stage.startUnfold()
         }
     }
 }

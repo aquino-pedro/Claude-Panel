@@ -73,10 +73,10 @@ void main() {
     }
 
     float span = max(1.0, itemSize.x + itemSize.y);
-    // 0.0 at bottom-left corner -> 1.0 at top-right corner
-    float q = (p.x + (itemSize.y - p.y)) / span;
+    // 0.0 at top-left corner (under the Waybar icon) -> 1.0 at bottom-right corner
+    float q = (p.x + p.y) / span;
     // Orthogonal axis across the diagonal wavefront
-    float u = (p.x + p.y) / span;
+    float u = (p.x + (itemSize.y - p.y)) / span;
     float phase = reveal * 7.5;
     float ampQ = amp / span;
     float stagger = 0.075;

@@ -6,6 +6,8 @@ import Quickshell.Io
 // Run via `bin/claude-panel` or directly with `quickshell -p qml/shell.qml`.
 ShellRoot {
     id: root
+    // a live reload restarts the Claude session in the panel: code changes apply on `claude-panel restart` only
+    settings.watchFiles: false
 
     property bool shown: false
     property var targetScreen: null
@@ -26,9 +28,21 @@ ShellRoot {
             || null;
     }
 
+    // the panel follows the active monitor (the CLI passes its name; an unknown or empty name keeps it where it is)
+    function isOtherScreen(screenName) {
+        const s = screenByName(screenName);
+        return s !== null && s !== targetScreen;
+    }
+    function moveTo(screenName) {
+        if (isOtherScreen(screenName)) targetScreen = screenByName(screenName);
+    }
+
     function openPanel(screenName) {
         if (shown) {
-            if (overlay && overlay.experience.folded) overlay.experience.startUnfold();
+            if (!overlay) return;
+            overlay.experience.justDone = false;
+            moveTo(screenName);
+            if (overlay.experience.folded) overlay.experience.startUnfold();
             return;
         }
         targetScreen = pickScreen(screenName);
@@ -42,7 +56,9 @@ ShellRoot {
         }
         if (!overlay) return;
         const exp = overlay.experience;
-        if (exp.folded) exp.startUnfold();
+        exp.justDone = false;
+        if (exp.folded) { moveTo(screenName); exp.startUnfold(); }
+        else if (isOtherScreen(screenName)) moveTo(screenName);     // open on another monitor: bring it here
         else if (exp.loggedIn) exp.toggleFold();
     }
 
@@ -70,7 +86,10 @@ ShellRoot {
         function close(): void { root.closePanel(); }
         function checkUpdate(): void { updater.check(true); }
         function quit(): void {
-            if (root.shown && root.overlay) root.overlay.experience.store.stopSession();
+            if (root.shown && root.overlay) {
+                root.overlay.experience.store.stopSession();
+                root.overlay.experience.clearBar();
+            }
             Qt.quit();
         }
     }
