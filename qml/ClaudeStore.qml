@@ -18,8 +18,10 @@ Item {
     property var launchArgs: []
     property bool active: true              // read files / run lists only while the panel exists
     readonly property string home: Quickshell.env("HOME") || ""
+    // each session of the panel has its own run folder (<run>/<sessionKey>); an empty key is the panel's base folder
+    property string sessionKey: ""
     readonly property string runDir: (Quickshell.env("CLAUDE_PANEL_RUN")
-        || ((Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/claude-panel"))
+        || ((Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/claude-panel")) + (sessionKey !== "" ? "/" + sessionKey : "")
     readonly property string repoRoot: {
         const env = Quickshell.env("CLAUDE_PANEL_ROOT");
         if (env) return env.replace(/\/+$/, "");
@@ -39,6 +41,9 @@ Item {
     property bool showSessions: true
     property string commandFilter: ""
     property var pinnedCommands: [ "/compact", "/plan", "/context", "/usage" ]
+    property var favoriteFolders: []         // absolute paths offered first by the + (new session) menu
+    // [{ id, name, collapsed, sessionIds }] (the VS Code extension's shape); a session is in one group at most
+    property var sessionGroups: []
     property bool prefsLoaded: false
 
     onShowEditedFilesChanged: savePrefs()
@@ -47,13 +52,105 @@ Item {
     onShowCommandDescChanged: savePrefs()
     onShowSessionsChanged: savePrefs()
     onPinnedCommandsChanged: savePrefs()
+    onFavoriteFoldersChanged: savePrefs()
+    onSessionGroupsChanged: { savePrefs(); refreshLists(); }    // a grouped session is listed however old it is
 
     function savePrefs() {
         if (!prefsLoaded) return;
         prefsFile.setText(JSON.stringify({
             pinnedCommands: pinnedCommands, showEditedFiles: showEditedFiles, showWorkspaceFiles: showWorkspaceFiles,
-            showCommandSearch: showCommandSearch, showCommandDesc: showCommandDesc, showSessions: showSessions
+            showCommandSearch: showCommandSearch, showCommandDesc: showCommandDesc, showSessions: showSessions,
+            favoriteFolders: favoriteFolders, sessionGroups: sessionGroups
         }, null, 2) + "\n");
+    }
+
+    // ---------- session groups ----------
+    readonly property var groupedIds: sessionGroups.reduce((all, g) => all.concat(g.sessionIds), [])
+    function newGroupId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+    function groupOf(sessionId) {
+        for (const g of sessionGroups) if (g.sessionIds.indexOf(sessionId) >= 0) return g;
+        return null;
+    }
+    // every change goes through here: a fresh array, so bindings and the prefs file follow
+    function editGroups(fn) {
+        const next = sessionGroups.map(g => ({ id: g.id, name: g.name, collapsed: g.collapsed, sessionIds: g.sessionIds.slice() }));
+        fn(next);
+        sessionGroups = next;
+    }
+    function createGroup(name, sessionId) {
+        const n = String(name || "").trim();
+        if (n === "") return;
+        editGroups(gs => {
+            if (sessionId) for (const g of gs) g.sessionIds = g.sessionIds.filter(s => s !== sessionId);
+            gs.push({ id: newGroupId(), name: n, collapsed: false, sessionIds: sessionId ? [sessionId] : [] });
+        });
+    }
+    function renameGroup(groupId, name) {
+        const n = String(name || "").trim();
+        if (n !== "") editGroups(gs => { for (const g of gs) if (g.id === groupId) g.name = n; });
+    }
+    function deleteGroup(groupId) { editGroups(gs => { const i = gs.findIndex(g => g.id === groupId); if (i >= 0) gs.splice(i, 1); }); }
+    function moveGroup(groupId, delta) {
+        editGroups(gs => {
+            const i = gs.findIndex(g => g.id === groupId), j = i + delta;
+            if (i < 0 || j < 0 || j >= gs.length) return;
+            gs.splice(j, 0, gs.splice(i, 1)[0]);
+        });
+    }
+    function toggleGroupCollapsed(groupId) { editGroups(gs => { for (const g of gs) if (g.id === groupId) g.collapsed = !g.collapsed; }); }
+    function addToGroup(groupId, sessionId) {
+        editGroups(gs => { for (const g of gs) {
+            g.sessionIds = g.sessionIds.filter(s => s !== sessionId);
+            if (g.id === groupId) g.sessionIds.push(sessionId);
+        } });
+    }
+    function removeFromGroup(sessionId) { editGroups(gs => { for (const g of gs) g.sessionIds = g.sessionIds.filter(s => s !== sessionId); }); }
+
+    // copy the VS Code extension's groups (read-only there): same name merges, a session already grouped stays put
+    property string importStatus: ""
+    function importVsCodeGroups() { if (!vscodeGroupsProc.running) { importStatus = "Importing…"; vscodeGroupsProc.running = true; } }
+    Process {
+        id: vscodeGroupsProc
+        command: ["python3", "-I", store.bridgeScript, "vscode-groups"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let src = [];
+                try { src = JSON.parse(text) || []; } catch (e) { store.importStatus = "Could not read VS Code's groups"; return; }
+                let added = 0;
+                store.editGroups(gs => {
+                    const taken = {};
+                    for (const g of gs) for (const s of g.sessionIds) taken[s] = true;
+                    for (const v of src) {
+                        let g = gs.find(x => x.name === v.name);
+                        if (!g) { g = { id: store.newGroupId(), name: v.name, collapsed: v.collapsed, sessionIds: [] }; gs.push(g); added++; }
+                        for (const s of v.sessionIds) if (!taken[s]) { taken[s] = true; g.sessionIds.push(s); }
+                    }
+                });
+                store.importStatus = src.length === 0 ? "No groups found in VS Code"
+                    : "Imported " + src.length + " groups (" + added + " new)";
+            }
+        }
+    }
+
+    // a typed folder is kept only if it exists (~ expanded, stored as its real absolute path)
+    property string folderError: ""
+    function addFavorite(path) {
+        const p = String(path || "").trim();
+        if (p === "" || dirCheck.running) return;
+        folderError = "";
+        dirCheck.command = ["sh", "-c", 'd="$1"; case "$d" in "~"|"~/"*) d="$HOME${d#\\~}";; esac; cd -- "$d" 2>/dev/null && pwd -P', "_", p];
+        dirCheck.running = true;
+    }
+    function removeFavorite(path) { favoriteFolders = favoriteFolders.filter(f => f !== path); }
+    Process {
+        id: dirCheck
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const dir = text.trim();
+                if (dir === "") store.folderError = "Folder not found";
+                else if (store.favoriteFolders.indexOf(dir) < 0) store.favoriteFolders = store.favoriteFolders.concat([dir]);
+            }
+        }
     }
 
     FileView {
@@ -61,10 +158,27 @@ Item {
         path: store.statePath
         blockLoading: true
         printErrors: false
+        // every session tab has a store: a pin made in one tab reaches the others through the file
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
+            store.prefsLoaded = false;      // applying the file must not write it back
             try {
                 const d = JSON.parse(text());
-                if (Array.isArray(d.pinnedCommands)) store.pinnedCommands = d.pinnedCommands.filter(c => typeof c === "string");
+                if (Array.isArray(d.pinnedCommands)) {
+                    const pins = d.pinnedCommands.filter(c => typeof c === "string");
+                    if (JSON.stringify(pins) !== JSON.stringify(store.pinnedCommands)) store.pinnedCommands = pins;
+                }
+                if (Array.isArray(d.sessionGroups)) {
+                    const groups = d.sessionGroups.filter(g => g && typeof g.id === "string" && typeof g.name === "string")
+                        .map(g => ({ id: g.id, name: g.name, collapsed: g.collapsed === true,
+                                     sessionIds: Array.isArray(g.sessionIds) ? g.sessionIds.filter(s => typeof s === "string") : [] }));
+                    if (JSON.stringify(groups) !== JSON.stringify(store.sessionGroups)) store.sessionGroups = groups;
+                }
+                if (Array.isArray(d.favoriteFolders)) {
+                    const favs = d.favoriteFolders.filter(f => typeof f === "string");
+                    if (JSON.stringify(favs) !== JSON.stringify(store.favoriteFolders)) store.favoriteFolders = favs;
+                }
                 for (const k of ["showEditedFiles", "showWorkspaceFiles", "showCommandSearch", "showCommandDesc", "showSessions"])
                     if (typeof d[k] === "boolean") store[k] = d[k];
             } catch (e) {}
@@ -72,7 +186,7 @@ Item {
         }
         onLoadFailed: store.prefsLoaded = true
     }
-    Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", home + "/.local/state/claude-panel"])
+    Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", home + "/.local/state/claude-panel", home + "/.cache/claude-panel"])
 
     // ---------- model / effort ----------
     readonly property var modelOptions: [
@@ -126,7 +240,27 @@ Item {
             return "Updates after Claude's first answer";
         return Math.round(contextWindow.remaining_percentage) + "% free";
     }
-    // plan limits (statusLine `rate_limits`, only sent for subscription plans once Claude has answered)
+    // plan limits (statusLine `rate_limits`, only sent for subscription plans once Claude has answered).
+    // They belong to the account, not the conversation: the newest values any tab saw are kept in one file,
+    // so every tab (and the next panel start) shows them before its own first answer.
+    property var rateLimits: null
+    property real nowMs: Date.now()          // ticks each minute so a limit past its reset time drops to 0
+    Timer { interval: 60000; repeat: true; running: store.active; onTriggered: store.nowMs = Date.now() }
+    readonly property string limitsPath: home + "/.cache/claude-panel/rate-limits.json"
+    function takeLimits(rl, write) {
+        if (!rl || typeof rl !== "object" || JSON.stringify(rl) === JSON.stringify(rateLimits)) return;
+        rateLimits = rl;
+        if (write) limitsFile.setText(JSON.stringify(rl) + "\n");
+    }
+    FileView {
+        id: limitsFile
+        path: store.active ? store.limitsPath : ""
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: { try { store.takeLimits(JSON.parse(text()), false); } catch (e) {} }
+    }
     readonly property var limitSession: limitOf(["five_hour", "session"])
     readonly property var limitWeek: limitOf(["seven_day", "weekly_all", "weekly"])
 
@@ -139,7 +273,7 @@ Item {
         return String(n);
     }
     function limitOf(keys) {
-        const rl = status.rate_limits;
+        const rl = rateLimits;
         if (!rl || typeof rl !== "object") return null;
         let v = null;
         for (const k of keys) if (rl[k]) { v = rl[k]; break; }
@@ -151,14 +285,20 @@ Item {
         if (pct === null || pct === undefined) return null;
         if (pct > 1.0001) pct = pct / 100;
         const reset = v.resets_at !== undefined ? v.resets_at : null;
-        return { pct: Math.max(0, Math.min(1, pct)), resetText: resetLabel(reset) };
+        const d = resetDate(reset);
+        if (d && d.getTime() <= nowMs) return { pct: 0, resetText: "" };     // that window is over: a fresh one
+        return { pct: Math.max(0, Math.min(1, pct)), resetText: resetLabel(d) };
     }
-    function resetLabel(r) {
-        if (r === null || r === undefined || r === "") return "";
+    function resetDate(r) {
+        if (r === null || r === undefined || r === "") return null;
         const d = typeof r === "number" ? new Date(r < 1e12 ? r * 1000 : r) : new Date(r);
-        if (isNaN(d.getTime())) return "";
-        const sameDay = d.toDateString() === new Date().toDateString();
-        return "Resets " + (sameDay ? Qt.formatTime(d, "h:mmap") : Qt.formatDateTime(d, "MMM d, h:mmap"));
+        return isNaN(d.getTime()) ? null : d;
+    }
+    // as the VS Code extension says it: "Resets at 1:30 AM" today, "Resets Sat, Dec 5 at 1:00 AM" later
+    function resetLabel(d) {
+        if (!d) return "";
+        const sameDay = d.toDateString() === new Date(nowMs).toDateString();
+        return "Resets " + (sameDay ? "" : Qt.formatDate(d, "ddd, MMM d") + " ") + "at " + Qt.formatTime(d, "h:mm AP");
     }
 
     function shortPath(p) {
@@ -230,7 +370,7 @@ Item {
 
     FileView {
         id: eventsFile
-        path: store.active ? store.runDir + "/events.jsonl" : ""
+        path: store.active && store.sessionKey !== "" ? store.runDir + "/events.jsonl" : ""     // the base store has no session
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -239,11 +379,11 @@ Item {
     }
     FileView {
         id: statusFile
-        path: store.active ? store.runDir + "/status.json" : ""
+        path: store.active && store.sessionKey !== "" ? store.runDir + "/status.json" : ""
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: { try { store.status = JSON.parse(text()); } catch (e) {} }
+        onLoaded: { try { store.status = JSON.parse(text()); store.takeLimits(store.status.rate_limits, true); } catch (e) {} }
         onLoadFailed: store.status = ({})
     }
     // status.json is replaced whole on each update (a file watch can lose a replaced file) and the run folder may not
@@ -289,9 +429,11 @@ Item {
 
     // ---------- sessions ----------
     property var recentSessions: []
+    property bool sessionsAgain: false       // asked again while running (e.g. a group changed): run once more
     Process {
         id: sessionsProc
-        command: ["python3", "-I", store.bridgeScript, "sessions"]
+        command: ["python3", "-I", store.bridgeScript, "sessions"].concat(store.groupedIds)
+        onExited: if (store.sessionsAgain) { store.sessionsAgain = false; running = true; }
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -318,7 +460,7 @@ Item {
     function refreshLists() {
         if (!active) return;
         if (!commandsProc.running) commandsProc.running = true;
-        if (!sessionsProc.running) sessionsProc.running = true;
+        if (!sessionsProc.running) sessionsProc.running = true; else sessionsAgain = true;
     }
     onActiveChanged: { refreshLists(); if (active) workspaceProc.running = true; }
     onCwdChanged: { refreshLists(); if (active) workspaceProc.running = true; }

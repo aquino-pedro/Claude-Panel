@@ -18,16 +18,22 @@ Item {
     property bool autoStart: true
     // for photographs of a window that is not on screen (it gets no frames, so nothing animates): open still
     property bool still: false
-    // the live session: sign-in, running/idle and everything the Studio shows come from the store
-    readonly property alias store: claudeStore
+    // the live sessions (one per tab) live in the Studio; sign-in and what the Studio shows come from the active one.
+    // baseStore stands in until the first tab exists and gives the panel's base run folder (waybar.json, panel-rect).
+    ClaudeStore { id: baseStore }     // with no tab open it still lists sessions, checks sign-in and shows usage
+    readonly property var claudeStore: studioView.store
+    readonly property var store: claudeStore
+    readonly property string runDir: baseStore.runDir
+    readonly property var sessions: studioView.sessionItems
     property var updater: null
-    property bool loggedIn: claudeStore.loggedIn
+    property bool loggedIn: baseStore.loggedIn
     property bool agentRunning: claudeStore.agentRunning
     property string greetingMode: "auto"
     // the terminal takes the keyboard only while the open Studio is on screen
     readonly property bool wantsKeyboard: boxP > 0.99 && inStudio && !folded && exitP < 0.5
 
-    ClaudeStore { id: claudeStore }
+    function stopAllSessions() { studioView.stopAll(); }
+    function markSeen() { studioView.markSeen(); }
     readonly property var terminal: studioView.terminal
     onWantsKeyboardChanged: if (wantsKeyboard && studioView.terminal) Qt.callLater(() => studioView.terminal.focusTerminal())
 
@@ -66,30 +72,24 @@ Item {
     property real exitP: 0
 
     // ---------- Waybar module (scripts/waybar.sh prints this file; signal RTMIN+12 makes Waybar read it now) ----------
-    // "done" after Claude finishes, until the panel is opened, hidden or moved, or a new prompt starts
-    property bool justDone: false
-    onFoldedChanged: justDone = false
-    Connections {
-        target: claudeStore
-        function onAgentRunningChanged() {
-            if (claudeStore.agentRunning) stage.justDone = false;
-            // later: on SessionEnd agentRunning drops before sessionLive does, and that is no "done"
-            else Qt.callLater(() => stage.justDone = claudeStore.sessionLive && !claudeStore.needsAttention);
-        }
-    }
+    // the bar sums up every tab: attention > working > done > idle; the tooltip has a line per tab
+    // (a tab's "done" lasts until it is visited, the panel is toggled while it is active, or it gets a new prompt)
+    onFoldedChanged: markSeen()
+    function phaseOf(list, phase) { return list.some(s => s.phase === phase); }
     readonly property string barState: !loggedIn ? "idle"
-        : claudeStore.needsAttention ? "attention" : claudeStore.agentRunning ? "working" : (justDone ? "done" : "idle")
+        : phaseOf(sessions, "attention") ? "attention" : phaseOf(sessions, "working") ? "working"
+        : phaseOf(sessions, "done") ? "done" : "idle"
+    readonly property var phaseText: ({ attention: "precisa de você", working: "trabalhando…", done: "terminou ✓", idle: "parado" })
     function pango(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     readonly property string barJson: {
-        const lines = [!loggedIn ? "Entre na sua conta pelo painel"
-            : barState === "attention" ? "Claude precisa de você" + (claudeStore.attentionText ? ": " + pango(claudeStore.attentionText) : "")
-            : barState === "working" ? "Claude trabalhando…" : barState === "done" ? "Claude terminou ✓" : "Claude parado"];
-        lines.push("Pasta: " + pango(claudeStore.shortPath(claudeStore.cwd)));
+        const lines = !loggedIn ? ["Entre na sua conta pelo painel"] : sessions.length === 0 ? ["Nenhuma sessão aberta"]
+            : sessions.map(s => pango(s.label) + ": " + phaseText[s.phase]
+                + (s.phase === "attention" && s.store.attentionText ? " (" + pango(s.store.attentionText) + ")" : ""));
         lines.push(folded ? "Clique para abrir" : "Clique para esconder");
         return JSON.stringify({ text: barState, alt: barState, class: [barState, folded ? "hidden" : "open"],
                                 tooltip: lines.join("\n") });
     }
-    readonly property string barFile: claudeStore.runDir + "/waybar.json"
+    readonly property string barFile: runDir + "/waybar.json"
     onBarJsonChanged: barTimer.restart()
     Timer {     // a burst of hook events becomes one write
         id: barTimer; interval: 150
@@ -267,7 +267,7 @@ Item {
     SequentialAnimation {
         id: exitFlow
         NumberAnimation { target: stage; property: "exitP"; from: 0; to: 1; duration: 300; easing.type: Easing.InOutSine }
-        ScriptAction { script: { claudeStore.stopSession(); stage.clearBar(); stage.finished(); } }
+        ScriptAction { script: { stage.stopAllSessions(); stage.clearBar(); stage.finished(); } }
     }
 
     // Open / unfold energy streak (Waybar icon -> card center)
@@ -347,7 +347,7 @@ Item {
                         cardHeight: stage.cardH
                         studioShiftP: stage.studioP
                         greetingMode: stage.greetingMode
-                        userName: claudeStore.userName
+                        userName: baseStore.userName
                         onWaveFinished: stage.enterStudio()
                         onSfxRequested: function(file, vol) { stage.sfxRequested(file, vol) }
                     }
@@ -374,10 +374,10 @@ Item {
                         id: studioView
                         anchors.fill: parent
                         visible: stage.loggedIn
-                        store: claudeStore
+                        fallbackStore: baseStore
                         updater: stage.updater
                         // the session boots during the welcome, once sign-in is known
-                        terminalAutoStart: claudeStore.authChecked && stage.loggedIn
+                        terminalAutoStart: baseStore.authChecked && stage.loggedIn
                         stageWidth: stage.cardW
                         stageHeight: stage.cardH
                         showCloseButton: stage.showCloseButton
@@ -391,12 +391,12 @@ Item {
                         anchors.fill: parent
                         visible: !stage.loggedIn
                         active: !stage.loggedIn && stage.inStudio && !stage.folded && stage.exitP < 0.5
-                        loginUrl: claudeStore.loginUrl
-                        waiting: claudeStore.loginRunning
-                        onActiveChanged: if (active) claudeStore.startLogin()
+                        loginUrl: baseStore.loginUrl
+                        waiting: baseStore.loginRunning
+                        onActiveChanged: if (active) baseStore.startLogin()
                         showCloseButton: stage.showCloseButton
                         onCloseRequested: exitFlow.start()
-                        onOpenLoginRequested: function(url) { claudeStore.openUrl(url); stage.loginLinkOpened(url) }
+                        onOpenLoginRequested: function(url) { baseStore.openUrl(url); stage.loginLinkOpened(url) }
                         onSfxRequested: function(file, vol) { stage.sfxRequested(file, vol) }
                     }
                 }

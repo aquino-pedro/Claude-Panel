@@ -40,7 +40,7 @@ ShellRoot {
     function openPanel(screenName) {
         if (shown) {
             if (!overlay) return;
-            overlay.experience.justDone = false;
+            overlay.experience.markSeen();
             moveTo(screenName);
             if (overlay.experience.folded) overlay.experience.startUnfold();
             return;
@@ -56,7 +56,7 @@ ShellRoot {
         }
         if (!overlay) return;
         const exp = overlay.experience;
-        exp.justDone = false;
+        exp.markSeen();
         if (exp.folded) { moveTo(screenName); exp.startUnfold(); }
         else if (isOtherScreen(screenName)) moveTo(screenName);     // open on another monitor: bring it here
         else if (exp.loggedIn) exp.toggleFold();
@@ -87,7 +87,7 @@ ShellRoot {
         function checkUpdate(): void { updater.check(true); }
         function quit(): void {
             if (root.shown && root.overlay) {
-                root.overlay.experience.store.stopSession();
+                root.overlay.experience.stopAllSessions();
                 root.overlay.experience.clearBar();
             }
             Qt.quit();

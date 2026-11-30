@@ -26,6 +26,55 @@ Rectangle {
     property string sessionResetText: "Resets 8:29am (Asia/Bangkok)"
     property real weekUsedPct: 0.99
     property string weekResetText: "Resets Nov 20, 9:59pm (Asia/Bangkok)"
+
+    // one plan limit, laid out like the VS Code extension's Usage: name + %, bar, reset time
+    component LimitRow: ColumnLayout {
+        id: lim
+        property string name: ""
+        property real pct: 0
+        property string resetText: ""
+        Layout.fillWidth: true
+        spacing: 4
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                Layout.fillWidth: true
+                text: lim.name
+                font.family: "Google Sans"
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                color: "#F4EDE5"
+            }
+            Text {
+                text: Math.round(lim.pct * 100) + "%"
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 11
+                color: "#DDD6CE"
+            }
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 6
+            radius: 3
+            color: "#2AFFFFFF"
+            clip: true
+            Rectangle {
+                width: Math.round(parent.width * Math.max(0, Math.min(1, lim.pct)))
+                height: parent.height
+                radius: 3
+                color: lim.pct >= 0.9 ? "#FF7A66" : lim.pct >= 0.7 ? "#F0A472" : "#7DD18A"
+            }
+        }
+        Text {
+            visible: lim.resetText !== ""
+            Layout.fillWidth: true
+            text: lim.resetText
+            font.family: "Google Sans"
+            font.pixelSize: 10
+            color: "#8E8379"
+            elide: Text.ElideRight
+        }
+    }
     property real contextUsedPct: 0.03
     property real contextBufferPct: 0.033
     property string contextSummaryText: "28.4k / 1m tokens"
@@ -77,7 +126,7 @@ Rectangle {
                 spacing: 9
 
                 Text {
-                    text: "TOKEN"
+                    text: "USAGE"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 10
                     font.weight: Font.Medium
@@ -88,114 +137,26 @@ Rectangle {
                 Text {
                     visible: !rail.sessionLimitKnown && !rail.weekLimitKnown
                     Layout.fillWidth: true
-                    text: "Plan limits show up after Claude's first answer"
+                    text: "Plan usage shows up after Claude's first answer in any tab"
                     font.family: "Google Sans"
                     font.pixelSize: 11
                     color: "#8E8379"
                     wrapMode: Text.WordWrap
                 }
 
-                // Current session
-                ColumnLayout {
+                LimitRow {
                     visible: rail.sessionLimitKnown
-                    Layout.fillWidth: true
-                    spacing: 4
-
-                    Text {
-                        text: "Current session"
-                        font.family: "Google Sans"
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                        color: "#F4EDE5"
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 10
-                            radius: 3
-                            color: "#444D62"
-                            clip: true
-
-                            Rectangle {
-                                width: Math.round(parent.width * Math.max(0, Math.min(1, rail.sessionUsedPct)))
-                                height: parent.height
-                                radius: 3
-                                color: "#B6C2FF"
-                            }
-                        }
-
-                        Text {
-                            text: Math.round(rail.sessionUsedPct * 100) + "% used"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
-                            color: "#DDD6CE"
-                        }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: rail.sessionResetText
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 10
-                        color: "#8E8379"
-                        elide: Text.ElideRight
-                    }
+                    name: "Session (5hr)"
+                    pct: rail.sessionUsedPct
+                    resetText: rail.sessionResetText
                 }
 
-                // Current week (all models)
-                ColumnLayout {
+                LimitRow {
                     visible: rail.weekLimitKnown
-                    Layout.fillWidth: true
-                    Layout.topMargin: 1
-                    spacing: 4
-
-                    Text {
-                        text: "Current week (all models)"
-                        font.family: "Google Sans"
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                        color: "#F4EDE5"
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 10
-                            radius: 3
-                            color: "#444D62"
-                            clip: true
-
-                            Rectangle {
-                                width: Math.round(parent.width * Math.max(0, Math.min(1, rail.weekUsedPct)))
-                                height: parent.height
-                                radius: 3
-                                color: "#B6C2FF"
-                            }
-                        }
-
-                        Text {
-                            text: Math.round(rail.weekUsedPct * 100) + "% used"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
-                            color: "#DDD6CE"
-                        }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: rail.weekResetText
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 10
-                        color: "#8E8379"
-                        elide: Text.ElideRight
-                    }
+                    Layout.topMargin: 2
+                    name: "Weekly (7 day)"
+                    pct: rail.weekUsedPct
+                    resetText: rail.weekResetText
                 }
 
                 Rectangle {

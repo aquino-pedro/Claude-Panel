@@ -3,10 +3,10 @@ Description=Claude Panel
 Opacity=1
 
 [Background]
-Color=12,10,9
+Color=22,20,18
 
 [BackgroundIntense]
-Color=21,18,16
+Color=31,28,25
 
 [Foreground]
 Color=239,230,220

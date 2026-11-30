@@ -15,6 +15,9 @@ Item {
     property bool started: false
 
     signal finished()
+    // panel keys taken before Claude sees them: Ctrl+B "sidebar" (left sidebar), Ctrl+\ "split" (split view)
+    signal shortcut(string name)
+    signal focused()                    // clicked into: in a split view this terminal becomes the active one
 
     function start() {
         if (started) return;
@@ -36,7 +39,7 @@ Item {
     // the panel's own background and text over a bundled scheme (only when its own scheme is not available)
     function tint() {
         if (term.colorScheme === "ClaudePanel") return;
-        term.setBackgroundColor("#0C0A09");
+        term.setBackgroundColor("#161412");
         term.setForegroundColor("#EFE6DC");
     }
     Component.onCompleted: Qt.callLater(tint)
@@ -61,8 +64,15 @@ Item {
             onFinished: { root.started = false; root.finished(); }
         }
 
+        onActiveFocusChanged: if (activeFocus) root.focused()
+
         // Ctrl+Shift+C / Ctrl+Shift+V copy and paste, as in other Linux terminals
         Keys.onPressed: function(event) {
+            if (event.modifiers === Qt.ControlModifier && (event.key === Qt.Key_B || event.key === Qt.Key_Backslash)) {
+                root.shortcut(event.key === Qt.Key_B ? "sidebar" : "split");
+                event.accepted = true;
+                return;
+            }
             if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier)) {
                 if (event.key === Qt.Key_C) { term.copyClipboard(); event.accepted = true; }
                 else if (event.key === Qt.Key_V) { term.pasteClipboard(); event.accepted = true; }

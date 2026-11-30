@@ -20,7 +20,7 @@ PanelWindow {
     property var updater: null
     Component.onCompleted: {
         if (controller) controller.overlay = win;
-        Quickshell.execDetached(["mkdir", "-p", experience.store.runDir]);
+        Quickshell.execDetached(["mkdir", "-p", experience.runDir]);
     }
 
     screen: targetScreen || Quickshell.screens[0]
@@ -41,7 +41,7 @@ PanelWindow {
     PanelSfx { id: sfx }
 
     // Where the panel is on the desktop (the card, or the folded dome), exposed for compositor keybind scripts.
-    readonly property string rectPath: experience.store.runDir + "/panel-rect"
+    readonly property string rectPath: experience.runDir + "/panel-rect"
     readonly property string rectText: experience.capturePointer && experience.exitP < 0.5
         ? [Math.round((win.screen ? win.screen.x : 0) + experience.maskX), Math.round((win.screen ? win.screen.y : 0) + experience.maskY),
            Math.round(experience.maskW), Math.round(experience.maskH)].join(" ") + "\n"

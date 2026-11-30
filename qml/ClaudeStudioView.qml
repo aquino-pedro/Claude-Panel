@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
 // Studio Minimal (VS Code Activity Bar Edition — Design 1/3):
 // - Left Rail (25%): 44px VS Code Activity Bar (Files [3] | Commands | Sessions | Settings) + full-height pane
@@ -18,17 +19,191 @@ Item {
     property bool showCloseButton: false
     property bool cursorActive: true
     property bool agentRunning: false
-    property string activeSection: "files" // "files" | "commands" | "sessions" | "settings"
+    property string activeSection: "sessions" // "sessions" | "files" | "commands" | "settings"
+    // collapsed sidebars give their room to the terminal (left keeps its icon column, like VS Code's Ctrl+B)
+    property bool leftCollapsed: false
+    property bool rightCollapsed: false
 
-    required property var store              // ClaudeStore (live) — StudioMockData has the same shape for previews
+    component SideToggle: Rectangle {
+        id: st
+        property string glyph: ""
+        signal clicked()
+        implicitWidth: 28
+        implicitHeight: 26
+        radius: 8
+        color: stMa.containsMouse ? "#28E2774A" : "#14FFFFFF"
+        border.width: 1
+        border.color: stMa.containsMouse ? "#68E2774A" : "#22FFFFFF"
+        Text {
+            anchors.centerIn: parent
+            text: st.glyph
+            font.pixelSize: 14
+            font.weight: Font.Bold
+            color: stMa.containsMouse ? "#FFAA7A" : "#C9BEB3"
+        }
+        MouseArea {
+            id: stMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: st.clicked()
+        }
+    }
+    // sessions hidden in Settings while showing: fall back to files
+    Connections {
+        target: studio.store
+        function onShowSessionsChanged() { if (!studio.store.showSessions && studio.activeSection === "sessions") studio.activeSection = "files"; }
+    }
+
+    // the panes show the active session's ClaudeStore; fallbackStore only stands in before the first tab exists
+    property var fallbackStore: null
+    readonly property var store: centerEditor.activeSession ? centerEditor.activeSession.store : fallbackStore
+    readonly property var sessionItems: centerEditor.sessionItems
     property var updater: null               // ClaudeUpdater (optional — standalone panel self-updater)
     property bool terminalAutoStart: false
     property string statusToast: ""
     property var openTabIds: []
     // tabs follow the store, so a file Claude edits again shows its newest diff
-    readonly property var openTabs: openTabIds.map(id => store.fileById(id)).filter(f => f !== null)
+    readonly property var openTabs: store ? openTabIds.map(id => store.fileById(id)).filter(f => f !== null) : []
     property string activeTabId: "terminal"
     readonly property var terminal: centerEditor.terminal
+
+    // ---------- sessions (tabs) ----------
+    // a tab's key names its run folder: never reused, or a new tab would read an old session's events
+    // (and drop its --resume, believing it already had a conversation)
+    ListModel { id: sessionModel }
+    property int sessionSeq: 0
+    function newKey() { sessionSeq += 1; return "s" + Date.now().toString(36) + sessionSeq; }
+    // the panel opens with no tab (the empty screen): a session starts only when asked for, from + or the list
+    Component.onCompleted: {
+        // tidy the run folders of earlier panel runs whose claude is gone
+        if (fallbackStore) Quickshell.execDetached(["sh", "-c",
+            'for d in "$1"/s*/; do [ -d "$d" ] || continue; '
+            + 'p=$(cat "$d/claude.pid" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null && continue; rm -rf -- "$d"; done',
+            "_", fallbackStore.runDir]);
+    }
+    // the + menu: favorite folders, then home, then the folders of recent sessions (newest first)
+    readonly property var folderOptions: {
+        if (!store) return [];
+        const out = [], seen = {};
+        const add = (cwd, fav) => { if (cwd && !seen[cwd]) { seen[cwd] = true; out.push({ cwd: cwd, label: store.shortPath(cwd), fav: fav }); } };
+        for (const f of store.favoriteFolders) add(f, true);
+        add(store.home, false);
+        for (const s of store.recentSessions) add(s.cwd, false);
+        return out.slice(0, 20);
+    }
+    // the open tabs' conversations, so the Sessions pane can mark them
+    readonly property var openSessionIds: sessionItems.map(s => s.store.sessionId).filter(id => id !== "")
+    // ---------- editor groups (VS Code style): columns side by side, each with its own tabs ----------
+    // groups: [{ tabs: [PanelSession…], active: PanelSession }], left to right; activeGroup has the keyboard.
+    // Every change makes new arrays, so the bindings follow; terminals never move between model rows.
+    property var groups: []
+    property int activeGroup: 0
+    function cloneGroups() { return groups.map(g => ({ tabs: g.tabs.slice(), active: g.active })); }
+    function commit(gs, ag) {
+        groups = gs;
+        activeGroup = gs.length > 0 ? Math.max(0, Math.min(ag, gs.length - 1)) : 0;
+        openTabIds = [];            // file tabs belong to the session that edited them
+        activeTabId = "terminal";
+        Qt.callLater(() => { if (studio.terminal) studio.terminal.focusTerminal(); });
+    }
+    // take a tab out of its group (a group left empty goes away): { g, gone }
+    function takeOut(gs, item) {
+        for (let g = 0; g < gs.length; g++) {
+            const i = gs[g].tabs.indexOf(item);
+            if (i < 0) continue;
+            gs[g].tabs.splice(i, 1);
+            if (gs[g].active === item) gs[g].active = gs[g].tabs[Math.min(i, gs[g].tabs.length - 1)] || null;
+            if (gs[g].tabs.length === 0) { gs.splice(g, 1); return { g: g, gone: true }; }
+            return { g: g, gone: false };
+        }
+        return { g: -1, gone: false };
+    }
+    function activate(item) {
+        const g = centerEditor.groupOf(item);
+        if (g < 0) return;
+        const gs = cloneGroups();
+        gs[g].active = item;
+        commit(gs, g);
+    }
+    // a new session: into group g (default: the active one), or into a new group inserted at newGroupAt
+    function newSession(cwd, resumeId, g, newGroupAt) {
+        const key = newKey();
+        sessionModel.append({ key: key, cwd: cwd || "", resumeId: resumeId || "" });
+        place(key, g === undefined ? -1 : g, newGroupAt === undefined ? -1 : newGroupAt);
+    }
+    function place(key, g, newGroupAt) {
+        const item = sessionItems.find(s => s.key === key);
+        if (!item) { Qt.callLater(() => studio.place(key, g, newGroupAt)); return; }   // its delegate is not made yet
+        const gs = cloneGroups();
+        let t;
+        if (newGroupAt >= 0) {
+            t = Math.min(newGroupAt, gs.length);
+            gs.splice(t, 0, { tabs: [item], active: item });
+        } else {
+            if (gs.length === 0) gs.push({ tabs: [], active: null });
+            t = Math.min(g >= 0 ? g : activeGroup, gs.length - 1);
+            gs[t].tabs.push(item);
+            gs[t].active = item;
+        }
+        commit(gs, t);
+    }
+    // closing a tab ends its claude; the last one can go too (the empty screen takes its place)
+    function closeSession(item) {
+        if (!item) return;
+        item.store.stopSession();
+        const gs = cloneGroups(), r = takeOut(gs, item);
+        commit(gs, r.gone && r.g < activeGroup ? activeGroup - 1 : activeGroup);
+        sessionModel.remove(item.index);
+    }
+    function closeOtherSessions(keep) {
+        for (const s of sessionItems.slice()) if (s !== keep) closeSession(s);
+        activate(keep);
+    }
+    function closeAllSessions() { stopAll(); groups = []; activeGroup = 0; sessionModel.clear(); openTabIds = []; activeTabId = "terminal"; }
+    function stopAll() { for (const s of sessionItems) s.store.stopSession(); }
+    // Split right: the tab moves to a new group on the right of its own; the only tab of a group
+    // (nothing would be left behind) opens a new session in its folder there instead
+    function splitRight(item) {
+        const g = centerEditor.groupOf(item);
+        if (g < 0) return;
+        if (groups[g].tabs.length > 1) {
+            const gs = cloneGroups();
+            takeOut(gs, item);
+            gs.splice(g + 1, 0, { tabs: [item], active: item });
+            commit(gs, g + 1);
+        } else newSession(item.store.cwd, "", -1, g + 1);
+    }
+    // every tab back in one group, in column order
+    function joinGroups() {
+        if (groups.length < 2) return;
+        const all = [];
+        for (const g of groups) for (const t of g.tabs) all.push(t);
+        commit([{ tabs: all, active: centerEditor.activeSession || all[0] }], 0);
+    }
+    // a dragged tab dropped in group tg, gap slot (0..count of that group's tabs)
+    function moveTab(item, tg, slot) {
+        const from = centerEditor.groupOf(item);
+        if (from < 0) return;
+        const gs = cloneGroups();
+        if (from === tg) {
+            const i = gs[tg].tabs.indexOf(item), to = slot > i ? slot - 1 : slot;
+            gs[tg].tabs.splice(i, 1);
+            gs[tg].tabs.splice(to, 0, item);
+            gs[tg].active = item;
+            commit(gs, tg);
+            return;
+        }
+        const r = takeOut(gs, item);
+        let t = r.gone && r.g < tg ? tg - 1 : tg;
+        if (gs.length === 0) gs.push({ tabs: [], active: null });
+        t = Math.min(t, gs.length - 1);
+        gs[t].tabs.splice(Math.min(slot, gs[t].tabs.length), 0, item);
+        gs[t].active = item;
+        commit(gs, t);
+    }
+    // the user looked at the panel: the active tab's "done" is seen
+    function markSeen() { if (centerEditor.activeSession) centerEditor.activeSession.justDone = false; }
 
     signal foldRequested()
     signal closeRequested()
@@ -59,14 +234,13 @@ Item {
         const builtin = store.builtinCommands.some(c => c.cmd === cmdName);
         typeIntoTerminal(builtin && argCommands.indexOf(cmdName) < 0 ? cmdName : cmdName + " ", builtin && argCommands.indexOf(cmdName) < 0);
     }
-    // Claude Code resumes a session only in the folder it ran in: start the terminal again there with --resume
+    // Claude Code resumes a session only in the folder it ran in: a new tab there with --resume
+    // (a conversation already open in a tab just brings that tab forward)
     function resumeSession(sessionObj) {
-        if (!sessionObj || sessionObj.id === store.sessionId || !terminal) return;
-        activeTabId = "terminal";
-        store.launchArgs = ["--resume", sessionObj.id];
-        if (sessionObj.cwd) store.cwd = sessionObj.cwd;
-        terminal.restart();
-        terminal.focusTerminal();
+        if (!sessionObj) return;
+        const open = sessionItems.find(s => s.store.sessionId === sessionObj.id);
+        if (open) activate(open);
+        else newSession(sessionObj.cwd, sessionObj.id);
     }
 
     RowLayout {
@@ -74,9 +248,20 @@ Item {
         anchors.margins: 16
         spacing: 14
 
-        // LEFT RAIL (25%): 44px VS Code Vertical Activity Bar + Dedicated Active Pane
+        // LEFT RAIL (25%, or just its 44px icon column when collapsed): toggle on top, then the rail
+        ColumnLayout {
+            Layout.preferredWidth: studio.leftCollapsed ? 44 : Math.round(studio.stageWidth * 0.25)
+            Layout.maximumWidth: Layout.preferredWidth
+            Layout.fillHeight: true
+            spacing: 6
+
+        SideToggle {
+            glyph: studio.leftCollapsed ? "»" : "«"
+            onClicked: studio.leftCollapsed = !studio.leftCollapsed
+        }
+
         Rectangle {
-            Layout.preferredWidth: Math.round(studio.stageWidth * 0.25)
+            Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 16
             color: "#151210"
@@ -110,9 +295,9 @@ Item {
 
                         Repeater {
                             model: [
+                                { id: "sessions", glyph: "↺", show: studio.store.showSessions },
                                 { id: "files", glyph: "󰉋", show: studio.store.showEditedFiles || studio.store.showWorkspaceFiles },
                                 { id: "commands", glyph: "❯_", show: true },
-                                { id: "sessions", glyph: "↺", show: studio.store.showSessions },
                                 { id: "settings", glyph: "⚙", show: true }
                             ]
                             delegate: Item {
@@ -191,7 +376,11 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: studio.activeSection = actBtn.modelData.id
+                                    // as in VS Code: the open section's icon folds the sidebar, any icon unfolds it
+                                    onClicked: {
+                                        if (!studio.leftCollapsed && studio.activeSection === actBtn.modelData.id) studio.leftCollapsed = true;
+                                        else { studio.activeSection = actBtn.modelData.id; studio.leftCollapsed = false; }
+                                    }
                                 }
                             }
                         }
@@ -202,6 +391,7 @@ Item {
 
                 // Active Sidebar Body (full height next to Activity Bar)
                 ColumnLayout {
+                    visible: !studio.leftCollapsed
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.margins: 12
@@ -266,6 +456,7 @@ Item {
                             visible: studio.activeSection === "sessions"
                             store: studio.store
                             activeSessionId: studio.store.sessionId
+                            openSessionIds: studio.openSessionIds
                             onSessionResumed: function(s) { studio.resumeSession(s) }
                         }
 
@@ -280,6 +471,8 @@ Item {
             }
         }
 
+        }
+
         // CENTER (50%): Clean Clawd + v2.1.326 + ~ + VS Code Tabbed Terminal / File Diff Viewer
         StudioCenterEditor {
             id: centerEditor
@@ -290,9 +483,23 @@ Item {
             statusToast: studio.statusToast
             cliVersion: studio.store.cliVersion
             currentDir: studio.store.shortPath(studio.store.cwd)
-            launchScript: studio.store.launchScript
-            launchArgs: studio.store.launchArgs
-            workDir: studio.store.cwd
+            sessionModel: sessionModel
+            folderOptions: studio.folderOptions
+            groups: studio.groups
+            activeGroup: studio.activeGroup
+            onSessionActivated: function(item) { studio.activate(item) }
+            onCloseSessionRequested: function(item) { studio.closeSession(item) }
+            onCloseOtherSessions: function(item) { studio.closeOtherSessions(item) }
+            onCloseAllSessions: studio.closeAllSessions()
+            onNewSessionRequested: function(cwd, g) { studio.newSession(cwd, "", g) }
+            onManageFavoritesRequested: { studio.activeSection = "settings"; studio.leftCollapsed = false; }
+            onShortcutRequested: function(name) {
+                if (name === "sidebar") studio.leftCollapsed = !studio.leftCollapsed;
+                else if (name === "split" && centerEditor.activeSession) studio.splitRight(centerEditor.activeSession);
+            }
+            onSplitRequested: function(item) { studio.splitRight(item) }
+            onJoinGroupsRequested: studio.joinGroups()
+            onMoveTabRequested: function(item, g, slot) { studio.moveTab(item, g, slot) }
             terminalAutoStart: studio.terminalAutoStart
             needsAttention: studio.store.needsAttention
             attentionText: studio.store.attentionText
@@ -303,9 +510,25 @@ Item {
             onFoldRequested: studio.foldRequested()
         }
 
-        // RIGHT RAIL (25%): Model/Effort slide-down + Token & single-bar Context + spacious Task Checklist
+        // RIGHT RAIL (25%, or a thin strip when collapsed): toggle on top, then
+        // Model/Effort slide-down + Usage & single-bar Context + spacious Task Checklist
+        ColumnLayout {
+            Layout.preferredWidth: studio.rightCollapsed ? 28 : Math.round(studio.stageWidth * 0.25)
+            Layout.maximumWidth: Layout.preferredWidth
+            Layout.fillHeight: true
+            spacing: 6
+
+        SideToggle {
+            Layout.alignment: Qt.AlignRight
+            glyph: studio.rightCollapsed ? "«" : "»"
+            onClicked: studio.rightCollapsed = !studio.rightCollapsed
+        }
+
+        Item { visible: studio.rightCollapsed; Layout.fillHeight: true }
+
         StudioRightRail {
-            Layout.preferredWidth: Math.round(studio.stageWidth * 0.25)
+            visible: !studio.rightCollapsed
+            Layout.fillWidth: true
             Layout.fillHeight: true
             agentRunning: studio.agentRunning
             modelOptions: studio.store.modelOptions
@@ -327,6 +550,7 @@ Item {
             checklist: studio.store.checklist
             onModelPicked: function(idx) { studio.typeIntoTerminal("/model " + studio.store.modelOptions[idx].slug, true) }
             onEffortPicked: function(idx) { studio.typeIntoTerminal("/effort " + studio.store.effortOptions[idx].slug, true) }
+        }
         }
     }
 }

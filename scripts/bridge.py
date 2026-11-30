@@ -5,7 +5,8 @@ The terminal runs the real Claude Code TUI; this script never reads its screen. 
   bridge.py hook        a hook (async, see launch.sh): appends one compact JSON line to events.jsonl
   bridge.py status      the statusLine command: writes status.json (atomically) and prints the status line
 The panel calls it for lists it shows:
-  bridge.py sessions         recent sessions of every folder (from ~/.claude/projects), JSON on stdout
+  bridge.py sessions [ids...]  recent sessions of every folder (from ~/.claude/projects) + the given ones, JSON
+  bridge.py vscode-groups    the VS Code extension's session groups (read-only), JSON on stdout
   bridge.py commands <cwd>   user/project slash commands and skills, JSON on stdout
   bridge.py files <cwd> <names...>   the folder's instruction files that exist, with their lines
 Files live in $CLAUDE_PANEL_RUN (default $XDG_RUNTIME_DIR/claude-panel).
@@ -180,8 +181,10 @@ def session_info(path):
     return {"title": clip(" ".join(name.split()))[:90], "model": model, "cwd": cwd}
 
 
-def cmd_sessions():
-    """The newest sessions of every folder (like /resume's "all"), each with the folder it ran in."""
+def cmd_sessions(wanted=()):
+    """The newest sessions of every folder (like /resume's "all"), each with the folder it ran in,
+    plus the sessions in `wanted` (the panel's groups) however old they are."""
+    wanted = set(wanted)
     root = os.path.expanduser("~/.claude/projects")
     files = []
     try:
@@ -200,16 +203,48 @@ def cmd_sessions():
         except OSError:
             pass
     stamped.sort(reverse=True)
-    out = []
-    for mtime, path in stamped[:80]:
+    out, recent = [], 0
+    for i, (mtime, path) in enumerate(stamped):
+        sid = os.path.basename(path)[:-6]
+        grouped = sid in wanted
+        if not grouped and (i >= 80 or recent >= 30):
+            if not wanted:
+                break
+            continue
         info = session_info(path)
         # a session is resumed in its own folder: leave out ones whose folder is gone
         if not info or not info["cwd"] or not os.path.isdir(info["cwd"]):
             continue
-        info.update(id=os.path.basename(path)[:-6], mtime=int(mtime * 1000))
+        info.update(id=sid, mtime=int(mtime * 1000))
         out.append(info)
-        if len(out) >= 30:
-            break
+        wanted.discard(sid)
+        if not grouped:
+            recent += 1
+    json.dump(out, sys.stdout)
+
+
+def cmd_vscode_groups():
+    """The session groups of the Claude Code VS Code extension, read-only (VS Code owns that database)."""
+    import sqlite3
+    from urllib.request import pathname2url
+    db = os.path.expanduser("~/.config/Code/User/globalStorage/state.vscdb")
+    out = []
+    if not os.path.isfile(db):
+        json.dump(out, sys.stdout)
+        return
+    con = sqlite3.connect("file:" + pathname2url(db) + "?mode=ro", uri=True, timeout=2)
+    try:
+        row = con.execute("SELECT value FROM ItemTable WHERE key = 'Anthropic.claude-code'").fetchone()
+    finally:
+        con.close()
+    state = json.loads(row[0]) if row else {}
+    for key, groups in state.items():
+        if not key.startswith("sessionGroups:") or not isinstance(groups, list):
+            continue
+        for g in groups:
+            if isinstance(g, dict) and isinstance(g.get("name"), str):
+                out.append({"name": g["name"], "collapsed": bool(g.get("collapsed")),
+                            "sessionIds": [s for s in g.get("sessionIds") or [] if isinstance(s, str)]})
     json.dump(out, sys.stdout)
 
 
@@ -283,7 +318,9 @@ def main():
         elif cmd == "status":
             cmd_status()
         elif cmd == "sessions":
-            cmd_sessions()
+            cmd_sessions(sys.argv[2:])
+        elif cmd == "vscode-groups":
+            cmd_vscode_groups()
         elif cmd == "commands":
             cmd_commands(sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~"))
         elif cmd == "files":

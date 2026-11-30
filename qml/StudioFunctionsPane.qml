@@ -95,6 +95,318 @@ Flickable {
             }
         }
 
+        // ---------- FAVORITE FOLDERS (first in the + new session menu) ----------
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            Layout.topMargin: 8
+            Layout.bottomMargin: 4
+            color: "#1BFFFFFF"
+        }
+
+        Text {
+            text: "FAVORITE FOLDERS"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 10
+            font.weight: Font.Medium
+            font.letterSpacing: 0.6
+            color: "#9E9388"
+        }
+
+        Repeater {
+            model: pane.store.favoriteFolders
+            delegate: Rectangle {
+                id: favRow
+                required property string modelData
+                Layout.fillWidth: true
+                Layout.preferredHeight: 30
+                radius: 8
+                color: "#0DFFFFFF"
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 6
+                    spacing: 6
+                    Text {
+                        Layout.fillWidth: true
+                        text: "★  " + pane.store.shortPath(favRow.modelData)
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        color: "#F2C79B"
+                        elide: Text.ElideMiddle
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: 18
+                        Layout.preferredHeight: 18
+                        radius: 9
+                        color: favDelMa.containsMouse ? "#32FFFFFF" : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✕"
+                            font.pixelSize: 9
+                            color: favDelMa.containsMouse ? "#FAF4EC" : "#8E8379"
+                        }
+                        MouseArea {
+                            id: favDelMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: pane.store.removeFavorite(favRow.modelData)
+                        }
+                    }
+                }
+            }
+        }
+
+        // type or paste a folder (~ works) and press Enter or Add
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 30
+                radius: 8
+                color: "#0DFFFFFF"
+                border.width: 1
+                border.color: favInput.activeFocus ? "#68E2774A" : "#22FFFFFF"
+                TextInput {
+                    id: favInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    verticalAlignment: TextInput.AlignVCenter
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                    color: "#EFE6DC"
+                    selectionColor: "#80E2774A"
+                    clip: true
+                    onAccepted: { pane.store.addFavorite(text); text = ""; }
+                    Text {
+                        visible: favInput.text === "" && !favInput.activeFocus
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "e.g. ~/projects/client"
+                        font: favInput.font
+                        color: "#5E554D"
+                    }
+                }
+            }
+            Rectangle {
+                Layout.preferredWidth: addLbl.implicitWidth + 18
+                Layout.preferredHeight: 30
+                radius: 8
+                color: addMa.containsMouse ? "#E2774A" : "#1CFFFFFF"
+                Text {
+                    id: addLbl
+                    anchors.centerIn: parent
+                    text: "Add"
+                    font.family: "Google Sans"
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    color: addMa.containsMouse ? "#150D09" : "#E6DCD2"
+                }
+                MouseArea {
+                    id: addMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { pane.store.addFavorite(favInput.text); favInput.text = ""; }
+                }
+            }
+        }
+        Text {
+            visible: pane.store.folderError !== ""
+            text: pane.store.folderError
+            font.family: "Google Sans"
+            font.pixelSize: 11
+            color: "#FF7A66"
+        }
+
+        // ---------- SESSION GROUPS (also right-click in the Sessions list) ----------
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            Layout.topMargin: 8
+            Layout.bottomMargin: 4
+            color: "#1BFFFFFF"
+        }
+
+        Text {
+            text: "SESSION GROUPS"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 10
+            font.weight: Font.Medium
+            font.letterSpacing: 0.6
+            color: "#9E9388"
+        }
+
+        Repeater {
+            model: pane.store.sessionGroups
+            delegate: Rectangle {
+                id: gRow
+                required property var modelData
+                required property int index
+                Layout.fillWidth: true
+                Layout.preferredHeight: 30
+                radius: 8
+                color: "#0DFFFFFF"
+                border.width: 1
+                border.color: gName.activeFocus ? "#68E2774A" : "transparent"
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 4
+                    spacing: 2
+                    // click the name to rename it, Enter saves
+                    TextInput {
+                        id: gName
+                        Layout.fillWidth: true
+                        text: gRow.modelData.name
+                        font.family: "Google Sans"
+                        font.pixelSize: 12
+                        color: "#EFE6DC"
+                        selectionColor: "#80E2774A"
+                        clip: true
+                        onEditingFinished: if (text.trim() !== "" && text !== gRow.modelData.name) pane.store.renameGroup(gRow.modelData.id, text)
+                        Keys.onEscapePressed: { text = gRow.modelData.name; focus = false; }
+                    }
+                    Text {
+                        text: gRow.modelData.sessionIds.length
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                        color: "#8E8379"
+                        rightPadding: 4
+                    }
+                    Repeater {
+                        model: [
+                            { glyph: "↑", act: "up", on: gRow.index > 0 },
+                            { glyph: "↓", act: "down", on: gRow.index < pane.store.sessionGroups.length - 1 },
+                            { glyph: "✕", act: "del", on: true }
+                        ]
+                        delegate: Rectangle {
+                            id: gBtn
+                            required property var modelData
+                            Layout.preferredWidth: 20
+                            Layout.preferredHeight: 20
+                            radius: 10
+                            color: gBtnMa.containsMouse && gBtn.modelData.on ? "#32FFFFFF" : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: gBtn.modelData.glyph
+                                font.pixelSize: gBtn.modelData.act === "del" ? 9 : 12
+                                color: !gBtn.modelData.on ? "#3E3731" : (gBtnMa.containsMouse ? "#FAF4EC" : "#8E8379")
+                            }
+                            MouseArea {
+                                id: gBtnMa
+                                anchors.fill: parent
+                                enabled: gBtn.modelData.on
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    const a = gBtn.modelData.act, id = gRow.modelData.id;
+                                    if (a === "up") pane.store.moveGroup(id, -1);
+                                    else if (a === "down") pane.store.moveGroup(id, 1);
+                                    else pane.store.deleteGroup(id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 30
+                radius: 8
+                color: "#0DFFFFFF"
+                border.width: 1
+                border.color: groupInput.activeFocus ? "#68E2774A" : "#22FFFFFF"
+                TextInput {
+                    id: groupInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    verticalAlignment: TextInput.AlignVCenter
+                    font.family: "Google Sans"
+                    font.pixelSize: 12
+                    color: "#EFE6DC"
+                    selectionColor: "#80E2774A"
+                    clip: true
+                    onAccepted: { pane.store.createGroup(text, ""); text = ""; }
+                    Text {
+                        visible: groupInput.text === "" && !groupInput.activeFocus
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "New group name"
+                        font: groupInput.font
+                        color: "#5E554D"
+                    }
+                }
+            }
+            Rectangle {
+                Layout.preferredWidth: addGroupLbl.implicitWidth + 18
+                Layout.preferredHeight: 30
+                radius: 8
+                color: addGroupMa.containsMouse ? "#E2774A" : "#1CFFFFFF"
+                Text {
+                    id: addGroupLbl
+                    anchors.centerIn: parent
+                    text: "Add"
+                    font.family: "Google Sans"
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    color: addGroupMa.containsMouse ? "#150D09" : "#E6DCD2"
+                }
+                MouseArea {
+                    id: addGroupMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { pane.store.createGroup(groupInput.text, ""); groupInput.text = ""; }
+                }
+            }
+        }
+
+        // copy the groups from the Claude Code VS Code extension (read-only there; same names merge)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Rectangle {
+                Layout.preferredWidth: importLbl.implicitWidth + 20
+                Layout.preferredHeight: 28
+                radius: 8
+                color: importMa.containsMouse ? "#28E2774A" : "#14FFFFFF"
+                border.width: 1
+                border.color: importMa.containsMouse ? "#68E2774A" : "#22FFFFFF"
+                Text {
+                    id: importLbl
+                    anchors.centerIn: parent
+                    text: "Import from VS Code"
+                    font.family: "Google Sans"
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    color: "#EFE6DC"
+                }
+                MouseArea {
+                    id: importMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: pane.store.importVsCodeGroups()
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: pane.store.importStatus
+                font.family: "Google Sans"
+                font.pixelSize: 11
+                color: "#9E9388"
+                elide: Text.ElideRight
+            }
+        }
+
         // ---------- PANEL UPDATES ----------
         Rectangle {
             visible: pane.updater !== null

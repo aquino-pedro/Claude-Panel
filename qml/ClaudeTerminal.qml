@@ -16,6 +16,8 @@ Item {
     property bool ended: false            // the session ran and exited (/exit, a crash): offer a new one
 
     signal finished()
+    signal shortcut(string name)
+    signal focused()
 
     function start() { if (available) { ended = false; loader.item.start(); } }
     // a fresh terminal (the old one's program has exited) running a new session
@@ -41,6 +43,8 @@ Item {
             item.workDir = Qt.binding(() => root.workDir);
             item.colorScheme = Qt.binding(() => root.colorScheme);
             item.finished.connect(() => { root.ended = true; root.finished(); });
+            item.shortcut.connect(root.shortcut);
+            item.focused.connect(root.focused);
             if (root.autoStart) Qt.callLater(root.start);
         }
     }
