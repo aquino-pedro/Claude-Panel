@@ -24,22 +24,34 @@ Item {
     property bool leftCollapsed: false
     property bool rightCollapsed: false
 
+    // hover hints for the sidebar icons and toggles: drawn here, outside the rails (which clip their content)
+    function showHint(item, text, toLeft) {
+        hint.text = text;
+        const p = item.mapToItem(studio, toLeft ? 0 : item.width, item.height / 2);
+        hint.x = toLeft ? p.x - hint.width - 6 : p.x + 6;
+        hint.y = p.y - hint.height / 2;
+        hintTimer.restart();
+    }
+    function hideHint() { hintTimer.stop(); hint.visible = false; }
+    Timer { id: hintTimer; interval: 450; onTriggered: hint.visible = true }
+
     component SideToggle: Rectangle {
         id: st
         property string glyph: ""
         signal clicked()
+        signal hoverChanged(bool on)
         implicitWidth: 28
         implicitHeight: 26
         radius: 8
-        color: stMa.containsMouse ? "#28E2774A" : "#14FFFFFF"
+        color: stMa.containsMouse ? Theme.c("#28E2774A") : Theme.c("#14FFFFFF")
         border.width: 1
-        border.color: stMa.containsMouse ? "#68E2774A" : "#22FFFFFF"
+        border.color: stMa.containsMouse ? Theme.c("#68E2774A") : Theme.c("#22FFFFFF")
         Text {
             anchors.centerIn: parent
             text: st.glyph
             font.pixelSize: 14
             font.weight: Font.Bold
-            color: stMa.containsMouse ? "#FFAA7A" : "#C9BEB3"
+            color: stMa.containsMouse ? Theme.c("#FFAA7A") : Theme.c("#C9BEB3")
         }
         MouseArea {
             id: stMa
@@ -47,6 +59,7 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: st.clicked()
+            onContainsMouseChanged: st.hoverChanged(containsMouse)
         }
     }
     // sessions hidden in Settings while showing: fall back to files
@@ -94,6 +107,11 @@ Item {
     }
     // the open tabs' conversations, so the Sessions pane can mark them
     readonly property var openSessionIds: sessionItems.map(s => s.store.sessionId).filter(id => id !== "")
+    readonly property var sessionPhases: {
+        const m = {};
+        for (const s of sessionItems) if (s.store.sessionId !== "") m[s.store.sessionId] = s.phase;
+        return m;
+    }
     // ---------- editor groups (VS Code style): columns side by side, each with its own tabs ----------
     // groups: [{ tabs: [PanelSession…], active: PanelSession }], left to right; activeGroup has the keyboard.
     // Every change makes new arrays, so the bindings follow; terminals never move between model rows.
@@ -127,14 +145,15 @@ Item {
         commit(gs, g);
     }
     // a new session: into group g (default: the active one), or into a new group inserted at newGroupAt
-    function newSession(cwd, resumeId, g, newGroupAt) {
+    function newSession(cwd, resumeId, g, newGroupAt, sessionGroup) {
         const key = newKey();
         sessionModel.append({ key: key, cwd: cwd || "", resumeId: resumeId || "" });
-        place(key, g === undefined ? -1 : g, newGroupAt === undefined ? -1 : newGroupAt);
+        place(key, g === undefined ? -1 : g, newGroupAt === undefined ? -1 : newGroupAt, sessionGroup || "");
     }
-    function place(key, g, newGroupAt) {
+    function place(key, g, newGroupAt, sessionGroup) {
         const item = sessionItems.find(s => s.key === key);
-        if (!item) { Qt.callLater(() => studio.place(key, g, newGroupAt)); return; }   // its delegate is not made yet
+        if (!item) { Qt.callLater(() => studio.place(key, g, newGroupAt, sessionGroup)); return; }   // its delegate is not made yet
+        item.pendingGroup = sessionGroup;        // its conversation joins that session group once it has an id
         const gs = cloneGroups();
         let t;
         if (newGroupAt >= 0) {
@@ -174,6 +193,21 @@ Item {
             commit(gs, g + 1);
         } else newSession(item.store.cwd, "", -1, g + 1);
     }
+    // Ctrl+T: a new session in the home folder, in the active group (no folder list)
+    function newTabHere() { if (store) newSession(store.home, ""); }
+    // with no tab open no terminal has the keyboard to catch Ctrl+T: the window does
+    Shortcut {
+        sequence: "Ctrl+T"
+        enabled: studio.sessionItems.length === 0 && studio.visible
+        onActivated: studio.newTabHere()
+    }
+    // Ctrl+PgUp / Ctrl+PgDown: the previous / next tab of the active group, wrapping around
+    function cycleTab(delta) {
+        const g = groups[activeGroup];
+        if (!g || g.tabs.length < 2) return;
+        const i = g.tabs.indexOf(g.active);
+        activate(g.tabs[(i + delta + g.tabs.length) % g.tabs.length]);
+    }
     // every tab back in one group, in column order
     function joinGroups() {
         if (groups.length < 2) return;
@@ -207,6 +241,13 @@ Item {
 
     signal foldRequested()
     signal closeRequested()
+    signal stopPanelRequested()      // the power button: end every session and quit, like `claude-panel stop`
+
+    // with open tabs, ask first (it would interrupt their work); with none, just stop
+    function requestStop() {
+        if (sessionItems.length === 0) stopPanelRequested();
+        else stopConfirm.visible = true;
+    }
     signal toggleRunningRequested()
 
     function openFileTab(fileObj) {
@@ -256,16 +297,21 @@ Item {
             spacing: 6
 
         SideToggle {
+            id: leftToggle
             glyph: studio.leftCollapsed ? "»" : "«"
-            onClicked: studio.leftCollapsed = !studio.leftCollapsed
+            onClicked: { studio.hideHint(); studio.leftCollapsed = !studio.leftCollapsed; }
+            onHoverChanged: function(on) {
+                if (on) studio.showHint(leftToggle, (studio.leftCollapsed ? "Expand" : "Collapse") + " sidebar  (Ctrl+B)", false);
+                else studio.hideHint();
+            }
         }
 
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 16
-            color: "#151210"
-            border.color: "#24FFFFFF"
+            color: Theme.c("#151210")
+            border.color: Theme.c("#24FFFFFF")
             border.width: 1
             clip: true
 
@@ -277,14 +323,14 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: 44
                     Layout.fillHeight: true
-                    color: "#100D0B"
+                    color: Theme.c("#100D0B")
 
                     Rectangle {
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         anchors.right: parent.right
                         width: 1
-                        color: "#1DFFFFFF"
+                        color: Theme.c("#1DFFFFFF")
                     }
 
                     ColumnLayout {
@@ -294,19 +340,25 @@ Item {
                         spacing: 6
 
                         Repeater {
+                            // sections at the top; after the spacer, Settings and the power button at the bottom
                             model: [
-                                { id: "sessions", glyph: "↺", show: studio.store.showSessions },
-                                { id: "files", glyph: "󰉋", show: studio.store.showEditedFiles || studio.store.showWorkspaceFiles },
-                                { id: "commands", glyph: "❯_", show: true },
-                                { id: "settings", glyph: "⚙", show: true }
+                                { id: "sessions", glyph: "󰉋", label: "Sessions", show: studio.store.showSessions },
+                                { id: "files", glyph: "󰈙", label: "Edited files", show: studio.store.showEditedFiles || studio.store.showWorkspaceFiles },
+                                { id: "commands", glyph: "❯_", label: "Commands & skills", show: true },
+                                { id: "spacer", glyph: "", label: "", show: true },
+                                { id: "settings", glyph: "⚙", label: "Settings", show: true, size: 19 },
+                                { id: "power", glyph: "⏻", label: "Stop Claude Panel", show: true, size: 13 }
                             ]
                             delegate: Item {
                                 id: actBtn
                                 required property var modelData
                                 readonly property bool active: studio.activeSection === modelData.id
+                                readonly property bool spacer: modelData.id === "spacer"
+                                readonly property bool power: modelData.id === "power"
                                 visible: modelData.show
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 44
+                                Layout.fillHeight: spacer
+                                Layout.preferredHeight: spacer ? 0 : 44
 
                                 Rectangle {
                                     visible: actBtn.active
@@ -315,7 +367,7 @@ Item {
                                     width: 3
                                     height: 24
                                     radius: 1.5
-                                    color: "#E2774A"
+                                    color: Theme.c("#E2774A")
                                 }
 
                                 Rectangle {
@@ -323,13 +375,15 @@ Item {
                                     width: 32
                                     height: 32
                                     radius: 9
-                                    color: actBtn.active ? "#26E2774A" : (actMa.containsMouse ? "#15FFFFFF" : "transparent")
+                                    color: actBtn.active ? Theme.c("#26E2774A") : (actMa.containsMouse ? Theme.c("#15FFFFFF") : "transparent")
                                     Text {
                                         anchors.centerIn: parent
                                         text: actBtn.modelData.glyph
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 15
-                                        color: actBtn.active ? "#FFA778" : (actMa.containsMouse ? "#EFE6DC" : "#8D8278")
+                                        // ⚙ draws small and ⏻ large in this font: sizes that make them look alike
+                                        font.pixelSize: actBtn.modelData.size || 15
+                                        color: actBtn.active ? Theme.c("#FFA778")
+                                            : actMa.containsMouse ? (actBtn.power ? Theme.c("#FF7A66") : Theme.c("#EFE6DC")) : Theme.c("#8D8278")
                                     }
                                 }
 
@@ -343,14 +397,14 @@ Item {
                                     width: 14
                                     height: 14
                                     radius: 7
-                                    color: "#E2774A"
+                                    color: Theme.c("#E2774A")
                                     Text {
                                         anchors.centerIn: parent
                                         text: studio.store.editedFiles.length
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 9
                                         font.weight: Font.Bold
-                                        color: "#150D09"
+                                        color: Theme.c("#150D09")
                                     }
                                 }
 
@@ -366,26 +420,31 @@ Item {
                                     width: 7
                                     height: 7
                                     radius: 3.5
-                                    color: studio.updater && studio.updater.restartNeeded ? "#7DD18A" : "#E2774A"
+                                    color: studio.updater && studio.updater.restartNeeded ? Theme.c("#7DD18A") : Theme.c("#E2774A")
                                     border.width: 1
-                                    border.color: "#100D0B"
+                                    border.color: Theme.c("#100D0B")
                                 }
 
                                 MouseArea {
                                     id: actMa
                                     anchors.fill: parent
+                                    enabled: !actBtn.spacer
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     // as in VS Code: the open section's icon folds the sidebar, any icon unfolds it
                                     onClicked: {
-                                        if (!studio.leftCollapsed && studio.activeSection === actBtn.modelData.id) studio.leftCollapsed = true;
+                                        studio.hideHint();
+                                        if (actBtn.power) studio.requestStop();
+                                        else if (!studio.leftCollapsed && studio.activeSection === actBtn.modelData.id) studio.leftCollapsed = true;
                                         else { studio.activeSection = actBtn.modelData.id; studio.leftCollapsed = false; }
+                                    }
+                                    onContainsMouseChanged: {
+                                        if (containsMouse) studio.showHint(actBtn, actBtn.modelData.label, false);
+                                        else studio.hideHint();
                                     }
                                 }
                             }
                         }
-
-                        Item { Layout.fillHeight: true }
                     }
                 }
 
@@ -403,7 +462,7 @@ Item {
                             spacing: 8
                             ClaudeLogo {
                                 size: 16
-                                color: "#E2774A"
+                                color: Theme.c("#E2774A")
                                 glowOpacity: 0.35
                                 anchors.verticalCenter: parent.verticalCenter
                             }
@@ -412,24 +471,51 @@ Item {
                                 font.family: "Google Sans"
                                 font.pixelSize: 14
                                 font.weight: Font.Bold
-                                color: "#F8F2EA"
+                                color: Theme.c("#F8F2EA")
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
                         Item { Layout.fillWidth: true }
+                        // ↻ : the 5 conversations with the latest activity, one click away (from any section)
+                        Rectangle {
+                            id: recentBtn
+                            Layout.preferredWidth: 22
+                            Layout.preferredHeight: 22
+                            radius: 6
+                            readonly property bool lit: recentBtnMa.containsMouse || recentMenu.visible
+                            color: lit ? Theme.c("#28E2774A") : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "↻"
+                                font.pixelSize: 14
+                                font.weight: Font.Bold
+                                color: recentBtn.lit ? Theme.c("#FFAA7A") : Theme.c("#8E8379")
+                            }
+                            MouseArea {
+                                id: recentBtnMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { studio.hideHint(); studio.openRecentMenu(recentBtn); }
+                                onContainsMouseChanged: {
+                                    if (containsMouse && !recentMenu.visible) studio.showHint(recentBtn, "Recent sessions", false);
+                                    else studio.hideHint();
+                                }
+                            }
+                        }
                         Text {
                             text: studio.activeSection.toUpperCase()
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 9
                             font.letterSpacing: 0.6
-                            color: "#8E8379"
+                            color: Theme.c("#8E8379")
                         }
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 1
-                        color: "#1BFFFFFF"
+                        color: Theme.c("#1BFFFFFF")
                     }
 
                     Item {
@@ -452,12 +538,15 @@ Item {
                         }
 
                         StudioSessionsPane {
+                            id: sessionsPane
                             anchors.fill: parent
                             visible: studio.activeSection === "sessions"
                             store: studio.store
                             activeSessionId: studio.store.sessionId
                             openSessionIds: studio.openSessionIds
+                            sessionPhases: studio.sessionPhases
                             onSessionResumed: function(s) { studio.resumeSession(s) }
+                            onNewSessionInGroup: function(gid) { studio.newSession(studio.store.home, "", -1, -1, gid) }
                         }
 
                         StudioFunctionsPane {
@@ -496,6 +585,9 @@ Item {
             onShortcutRequested: function(name) {
                 if (name === "sidebar") studio.leftCollapsed = !studio.leftCollapsed;
                 else if (name === "split" && centerEditor.activeSession) studio.splitRight(centerEditor.activeSession);
+                else if (name === "prevTab" || name === "nextTab") studio.cycleTab(name === "nextTab" ? 1 : -1);
+                else if (name === "closeTab") studio.closeSession(centerEditor.activeSession);
+                else if (name === "newTab") studio.newTabHere();
             }
             onSplitRequested: function(item) { studio.splitRight(item) }
             onJoinGroupsRequested: studio.joinGroups()
@@ -519,9 +611,14 @@ Item {
             spacing: 6
 
         SideToggle {
+            id: rightToggle
             Layout.alignment: Qt.AlignRight
             glyph: studio.rightCollapsed ? "«" : "»"
-            onClicked: studio.rightCollapsed = !studio.rightCollapsed
+            onClicked: { studio.hideHint(); studio.rightCollapsed = !studio.rightCollapsed; }
+            onHoverChanged: function(on) {
+                if (on) studio.showHint(rightToggle, (studio.rightCollapsed ? "Expand" : "Collapse") + " usage panel", true);
+                else studio.hideHint();
+            }
         }
 
         Item { visible: studio.rightCollapsed; Layout.fillHeight: true }
@@ -551,6 +648,229 @@ Item {
             onModelPicked: function(idx) { studio.typeIntoTerminal("/model " + studio.store.modelOptions[idx].slug, true) }
             onEffortPicked: function(idx) { studio.typeIntoTerminal("/effort " + studio.store.effortOptions[idx].slug, true) }
         }
+        }
+    }
+
+    Rectangle {
+        id: hint
+        property string text: ""
+        visible: false
+        z: 100
+        width: hintLbl.implicitWidth + 18
+        height: 26
+        radius: 7
+        color: Theme.c("#1F1A17")
+        border.width: 1
+        border.color: Theme.c("#4CE2774A")
+        Text {
+            id: hintLbl
+            anchors.centerIn: parent
+            text: hint.text
+            font.family: "Google Sans"
+            font.pixelSize: 11
+            color: Theme.c("#EFE6DC")
+        }
+    }
+
+    // the power button's confirmation (only when tabs are open): a click outside cancels
+    MouseArea {
+        anchors.fill: parent
+        z: 98
+        visible: stopConfirm.visible
+        onClicked: stopConfirm.visible = false
+    }
+    Rectangle {
+        id: stopConfirm
+        visible: false
+        z: 99
+        x: 70
+        y: studio.height - height - 28
+        width: 300
+        height: stopCol.implicitHeight + 28
+        radius: 12
+        color: Theme.c("#1A1614")
+        border.width: 1
+        border.color: Theme.c("#80FF7A66")
+        Column {
+            id: stopCol
+            x: 14
+            y: 14
+            width: parent.width - 28
+            spacing: 10
+            Text {
+                text: "Stop Claude Panel?"
+                font.family: "Google Sans"
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                color: Theme.c("#FAF4EC")
+            }
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: "This ends " + (studio.sessionItems.length === 1 ? "the open session" : "the " + studio.sessionItems.length + " open sessions")
+                    + " and closes the panel. Conversations stay saved and can be resumed later."
+                font.family: "Google Sans"
+                font.pixelSize: 12
+                color: Theme.c("#B5ABA0")
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                Rectangle {
+                    width: cancelLbl.implicitWidth + 24
+                    height: 30
+                    radius: 8
+                    color: cancelMa.containsMouse ? Theme.c("#22FFFFFF") : Theme.c("#12FFFFFF")
+                    Text { id: cancelLbl; anchors.centerIn: parent; text: "Cancel"; font.family: "Google Sans"; font.pixelSize: 12; color: Theme.c("#E6DCD2") }
+                    MouseArea { id: cancelMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: stopConfirm.visible = false }
+                }
+                Rectangle {
+                    width: stopLbl.implicitWidth + 24
+                    height: 30
+                    radius: 8
+                    color: stopMa.containsMouse ? Theme.c("#FF7A66") : Theme.c("#40FF7A66")
+                    Text {
+                        id: stopLbl
+                        anchors.centerIn: parent
+                        text: "⏻  Stop"
+                        font.family: "Google Sans"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        color: stopMa.containsMouse ? Theme.c("#2A0B06") : Theme.c("#FFD2CA")
+                    }
+                    MouseArea {
+                        id: stopMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { stopConfirm.visible = false; studio.stopPanelRequested(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // a press anywhere outside the open menu (any button) just dismisses it, like a system menu: it does not
+    // reach what was under it (no row opens by accident). Presses inside the menu go through to it.
+    // It watches the whole Studio only while a menu is open.
+    readonly property bool anyMenuOpen: sessionsPane.menuOpen || centerEditor.menuOpen || recentMenu.visible
+    function closeMenus() { sessionsPane.closeMenus(); centerEditor.closeMenus(); stopConfirm.visible = false; recentMenu.visible = false; }
+    MouseArea {
+        anchors.fill: parent
+        z: 1000
+        enabled: studio.anyMenuOpen
+        acceptedButtons: Qt.AllButtons
+        onPressed: function(mouse) {
+            const a = !sessionsPane.menuOpen || sessionsPane.dismissAt(studio, mouse.x, mouse.y);
+            const b = !centerEditor.menuOpen || centerEditor.dismissAt(studio, mouse.x, mouse.y);
+            let c = true;
+            if (recentMenu.visible) {
+                const p = recentMenu.mapFromItem(studio, mouse.x, mouse.y);
+                c = p.x < 0 || p.y < 0 || p.x > recentMenu.width || p.y > recentMenu.height;
+                if (c) recentMenu.visible = false;
+            }
+            mouse.accepted = a && b && c;   // outside every menu: swallowed; inside one: handed to it
+        }
+    }
+
+    // ---------- ↻ recent sessions: the 5 with the latest activity (the Sessions list is newest first) ----------
+    readonly property var recentFive: store ? store.recentSessions.slice(0, 5) : []
+    function openRecentMenu(anchorItem) {
+        if (recentMenu.visible) { recentMenu.visible = false; return; }
+        const p = anchorItem.mapToItem(studio, 0, anchorItem.height + 6);
+        recentMenu.x = Math.max(8, Math.min(p.x - 8, studio.width - recentMenu.width - 8));
+        recentMenu.y = p.y;
+        recentMenu.visible = true;
+    }
+    Rectangle {
+        id: recentMenu
+        visible: false
+        z: 120
+        width: 300
+        height: recentCol.implicitHeight + 12
+        radius: 12
+        color: Theme.c("#161210")
+        border.width: 1
+        border.color: Theme.c("#4CE2774A")
+        Column {
+            id: recentCol
+            x: 6
+            y: 6
+            width: parent.width - 12
+            spacing: 2
+            Text {
+                text: "RECENT SESSIONS"
+                leftPadding: 8
+                topPadding: 2
+                bottomPadding: 4
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 9
+                font.letterSpacing: 0.6
+                color: Theme.c("#8E8379")
+            }
+            Text {
+                visible: studio.recentFive.length === 0
+                leftPadding: 8
+                bottomPadding: 6
+                text: "No sessions yet"
+                font.family: "Google Sans"
+                font.pixelSize: 12
+                color: Theme.c("#8E8379")
+            }
+            Repeater {
+                model: studio.recentFive
+                delegate: Rectangle {
+                    id: rItem
+                    required property var modelData
+                    readonly property bool isActive: modelData.id === studio.store.sessionId
+                    readonly property bool isOpen: studio.openSessionIds.indexOf(modelData.id) >= 0
+                    readonly property var group: studio.store.groupOf(modelData.id)
+                    width: recentCol.width
+                    height: 44
+                    radius: 8
+                    color: rItemMa.containsMouse ? Theme.c("#22E2774A") : "transparent"
+                    Rectangle {
+                        visible: rItem.isOpen
+                        x: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 7
+                        height: 7
+                        radius: 3.5
+                        color: rItem.isActive ? Theme.c("#E2774A") : Theme.c("#7DD18A")
+                    }
+                    Column {
+                        x: 22
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 30
+                        spacing: 3
+                        Text {
+                            width: parent.width
+                            text: rItem.modelData.title
+                            font.family: "Google Sans"
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: Theme.c("#EAE0D6")
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            width: parent.width
+                            text: [rItem.group ? rItem.group.name : "", rItem.modelData.time,
+                                   rItem.isActive ? "active tab" : rItem.isOpen ? "open in a tab" : ""].filter(t => t).join("  ·  ")
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 10
+                            color: Theme.c("#8E8379")
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: rItemMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { recentMenu.visible = false; studio.resumeSession(rItem.modelData); }
+                    }
+                }
+            }
         }
     }
 }

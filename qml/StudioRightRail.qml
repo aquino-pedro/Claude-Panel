@@ -43,26 +43,26 @@ Rectangle {
                 font.family: "Google Sans"
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
-                color: "#F4EDE5"
+                color: Theme.c("#F4EDE5")
             }
             Text {
                 text: Math.round(lim.pct * 100) + "%"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 11
-                color: "#DDD6CE"
+                color: Theme.c("#DDD6CE")
             }
         }
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 6
             radius: 3
-            color: "#2AFFFFFF"
+            color: Theme.c("#2AFFFFFF")
             clip: true
             Rectangle {
                 width: Math.round(parent.width * Math.max(0, Math.min(1, lim.pct)))
                 height: parent.height
                 radius: 3
-                color: lim.pct >= 0.9 ? "#FF7A66" : lim.pct >= 0.7 ? "#F0A472" : "#7DD18A"
+                color: lim.pct >= 0.9 ? Theme.c("#FF7A66") : lim.pct >= 0.7 ? Theme.c("#F0A472") : Theme.c("#7DD18A")
             }
         }
         Text {
@@ -71,7 +71,7 @@ Rectangle {
             text: lim.resetText
             font.family: "Google Sans"
             font.pixelSize: 10
-            color: "#8E8379"
+            color: Theme.c("#8E8379")
             elide: Text.ElideRight
         }
     }
@@ -84,8 +84,8 @@ Rectangle {
     signal effortPicked(int index)
 
     radius: 16
-    color: "#151210"
-    border.color: "#24FFFFFF"
+    color: Theme.c("#151210")
+    border.color: Theme.c("#24FFFFFF")
     border.width: 1
     clip: true
 
@@ -113,9 +113,9 @@ Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: usageCol.implicitHeight + 22
             radius: 14
-            color: "#11FFFFFF"
+            color: Theme.c("#11FFFFFF")
             border.width: 1
-            border.color: "#1AFFFFFF"
+            border.color: Theme.c("#1AFFFFFF")
 
             ColumnLayout {
                 id: usageCol
@@ -131,7 +131,7 @@ Rectangle {
                     font.pixelSize: 10
                     font.weight: Font.Medium
                     font.letterSpacing: 0.6
-                    color: "#9E9388"
+                    color: Theme.c("#9E9388")
                 }
 
                 Text {
@@ -140,7 +140,7 @@ Rectangle {
                     text: "Plan usage shows up after Claude's first answer in any tab"
                     font.family: "Google Sans"
                     font.pixelSize: 11
-                    color: "#8E8379"
+                    color: Theme.c("#8E8379")
                     wrapMode: Text.WordWrap
                 }
 
@@ -163,7 +163,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
                     Layout.topMargin: 1
-                    color: "#1BFFFFFF"
+                    color: Theme.c("#1BFFFFFF")
                 }
 
                 // Context Usage overall summary (single solid allocation bar ONLY)
@@ -179,7 +179,7 @@ Rectangle {
                             font.pixelSize: 10
                             font.weight: Font.Medium
                             font.letterSpacing: 0.6
-                            color: "#9E9388"
+                            color: Theme.c("#9E9388")
                         }
                         Item { Layout.fillWidth: true }
                         Text {
@@ -187,7 +187,7 @@ Rectangle {
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
-                            color: "#B6C2FF"
+                            color: Theme.c("#B6C2FF")
                         }
                     }
 
@@ -196,7 +196,7 @@ Rectangle {
                         font.family: "Google Sans"
                         font.pixelSize: 13
                         font.weight: Font.Medium
-                        color: "#F4EDE5"
+                        color: Theme.c("#F4EDE5")
                     }
 
                     // Single overall allocation strip (used | free | autocompact buffer)
@@ -204,9 +204,9 @@ Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 8
                         radius: 3
-                        color: "#262220"
+                        color: Theme.c("#262220")
                         border.width: 1
-                        border.color: "#1CFFFFFF"
+                        border.color: Theme.c("#1CFFFFFF")
                         clip: true
 
                         Rectangle {
@@ -214,7 +214,7 @@ Rectangle {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             width: rail.contextUsedPct > 0 ? Math.max(4, Math.round(parent.width * rail.contextUsedPct)) : 0
-                            color: "#B6C2FF"
+                            color: Theme.c("#B6C2FF")
                         }
 
                         Rectangle {
@@ -223,7 +223,7 @@ Rectangle {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             width: Math.max(4, Math.round(parent.width * rail.contextBufferPct))
-                            color: "#6A6058"
+                            color: Theme.c("#6A6058")
                         }
                     }
 
@@ -232,7 +232,7 @@ Rectangle {
                         text: rail.contextFreeText
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
-                        color: "#8E8379"
+                        color: Theme.c("#8E8379")
                         elide: Text.ElideRight
                     }
                 }
@@ -245,9 +245,9 @@ Rectangle {
             Layout.fillHeight: true
             Layout.minimumHeight: 132
             radius: 14
-            color: "#11FFFFFF"
+            color: Theme.c("#11FFFFFF")
             border.width: 1
-            border.color: "#1AFFFFFF"
+            border.color: Theme.c("#1AFFFFFF")
             clip: true
 
             ColumnLayout {
@@ -263,14 +263,14 @@ Rectangle {
                         font.pixelSize: 10
                         font.weight: Font.Medium
                         font.letterSpacing: 0.6
-                        color: "#9E9388"
+                        color: Theme.c("#9E9388")
                     }
                     Item { Layout.fillWidth: true }
                     Text {
                         text: rail.agentRunning ? "● Active" : (rail.checklist.length ? rail.doneCount + " / " + rail.checklist.length + " done" : "")
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
-                        color: rail.agentRunning ? "#FFAA7A" : "#8E8379"
+                        color: rail.agentRunning ? Theme.c("#FFAA7A") : Theme.c("#8E8379")
                     }
                 }
 
@@ -293,16 +293,16 @@ Rectangle {
                             text: rail.agentRunning ? "Claude is working…" : "Claude's task list shows up here"
                             font.family: "Google Sans"
                             font.pixelSize: 12
-                            color: "#8E8379"
+                            color: Theme.c("#8E8379")
                             wrapMode: Text.WordWrap
                         }
 
                         Repeater {
                             model: rail.checklist.map(t => t.status === "completed"
-                                ? { mark: "✓", label: t.text, col: "#92CF94", bg: "#187DD18A" }
+                                ? { mark: "✓", label: t.text, col: Theme.c("#92CF94"), bg: Theme.c("#187DD18A") }
                                 : (t.status === "in_progress"
-                                    ? { mark: "●", label: t.text, col: "#FFAA7A", bg: "#1AE2774A" }
-                                    : { mark: "○", label: t.text, col: "#C8BEB4", bg: "#0DFFFFFF" }))
+                                    ? { mark: "●", label: t.text, col: Theme.c("#FFAA7A"), bg: Theme.c("#1AE2774A") }
+                                    : { mark: "○", label: t.text, col: Theme.c("#C8BEB4"), bg: Theme.c("#0DFFFFFF") }))
                             delegate: Rectangle {
                                 id: chkRow
                                 required property var modelData
@@ -311,7 +311,7 @@ Rectangle {
                                 radius: 8
                                 color: modelData.bg
                                 border.width: 1
-                                border.color: "#14FFFFFF"
+                                border.color: Theme.c("#14FFFFFF")
 
                                 RowLayout {
                                     anchors.fill: parent

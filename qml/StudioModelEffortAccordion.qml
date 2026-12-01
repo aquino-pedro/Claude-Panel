@@ -33,12 +33,12 @@ ColumnLayout {
         Layout.preferredHeight: 38
         radius: 10
         color: root.modelExpanded
-            ? "#24E2774A"
-            : (modelHdrMa.containsMouse ? "#1D1815" : "#120F0D")
+            ? Theme.c("#24E2774A")
+            : (modelHdrMa.containsMouse ? Theme.c("#1D1815") : Theme.c("#120F0D"))
         border.width: 1
         border.color: root.modelExpanded
-            ? "#78E2774A"
-            : (modelHdrMa.containsMouse ? "#4AE2774A" : "#22FFFFFF")
+            ? Theme.c("#78E2774A")
+            : (modelHdrMa.containsMouse ? Theme.c("#4AE2774A") : Theme.c("#22FFFFFF"))
 
         RowLayout {
             anchors.fill: parent
@@ -52,7 +52,7 @@ ColumnLayout {
                 font.pixelSize: 10
                 font.weight: Font.Medium
                 font.letterSpacing: 0.5
-                color: "#9E9388"
+                color: Theme.c("#9E9388")
             }
 
             Text {
@@ -61,14 +61,14 @@ ColumnLayout {
                 font.family: "Google Sans"
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
-                color: "#FAF4EC"
+                color: Theme.c("#FAF4EC")
                 elide: Text.ElideRight
             }
 
             Text {
                 text: "▾"
                 font.pixelSize: 12
-                color: "#E2774A"
+                color: Theme.c("#E2774A")
                 rotation: root.modelOpenP * 180
             }
         }
@@ -110,10 +110,10 @@ ColumnLayout {
                     Layout.preferredHeight: 34
                     radius: 8
                     color: selected
-                        ? "#2CE2774A"
-                        : (mOptMa.containsMouse ? "#18FFFFFF" : "#0DFFFFFF")
+                        ? Theme.c("#2CE2774A")
+                        : (mOptMa.containsMouse ? Theme.c("#18FFFFFF") : Theme.c("#0DFFFFFF"))
                     border.width: 1
-                    border.color: selected ? "#70E2774A" : "transparent"
+                    border.color: selected ? Theme.c("#70E2774A") : "transparent"
 
                     RowLayout {
                         anchors.fill: parent
@@ -125,7 +125,7 @@ ColumnLayout {
                             Layout.preferredWidth: 6
                             Layout.preferredHeight: 6
                             radius: 3
-                            color: mOpt.selected ? "#E2774A" : "#44FFFFFF"
+                            color: mOpt.selected ? Theme.c("#E2774A") : Theme.c("#44FFFFFF")
                         }
 
                         Text {
@@ -133,7 +133,7 @@ ColumnLayout {
                             font.family: "Google Sans"
                             font.pixelSize: 12
                             font.weight: mOpt.selected ? Font.DemiBold : Font.Medium
-                            color: mOpt.selected ? "#FAF4EC" : "#D6CDC3"
+                            color: mOpt.selected ? Theme.c("#FAF4EC") : Theme.c("#D6CDC3")
                         }
 
                         Text {
@@ -141,7 +141,7 @@ ColumnLayout {
                             text: mOpt.modelData.note
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 10
-                            color: "#8E8379"
+                            color: Theme.c("#8E8379")
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignRight
                         }
@@ -168,12 +168,12 @@ ColumnLayout {
         Layout.preferredHeight: 38
         radius: 10
         color: root.effortExpanded
-            ? "#24E2774A"
-            : (effortHdrMa.containsMouse ? "#1D1815" : "#120F0D")
+            ? Theme.c("#24E2774A")
+            : (effortHdrMa.containsMouse ? Theme.c("#1D1815") : Theme.c("#120F0D"))
         border.width: 1
         border.color: root.effortExpanded
-            ? "#78E2774A"
-            : (effortHdrMa.containsMouse ? "#4AE2774A" : "#22FFFFFF")
+            ? Theme.c("#78E2774A")
+            : (effortHdrMa.containsMouse ? Theme.c("#4AE2774A") : Theme.c("#22FFFFFF"))
 
         RowLayout {
             anchors.fill: parent
@@ -187,7 +187,7 @@ ColumnLayout {
                 font.pixelSize: 10
                 font.weight: Font.Medium
                 font.letterSpacing: 0.5
-                color: "#9E9388"
+                color: Theme.c("#9E9388")
             }
 
             Text {
@@ -196,7 +196,7 @@ ColumnLayout {
                 font.family: "Google Sans"
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
-                color: "#FFAA7A"
+                color: Theme.c("#FFAA7A")
                 elide: Text.ElideRight
             }
 
@@ -210,7 +210,7 @@ ColumnLayout {
                         height: 4 + index * 2
                         radius: 1
                         anchors.bottom: parent.bottom
-                        color: index <= root.effortIndex ? "#E2774A" : "#352E2A"
+                        color: index <= root.effortIndex ? Theme.c("#E2774A") : Theme.c("#352E2A")
                     }
                 }
             }
@@ -218,7 +218,7 @@ ColumnLayout {
             Text {
                 text: "▾"
                 font.pixelSize: 12
-                color: "#E2774A"
+                color: Theme.c("#E2774A")
                 rotation: root.effortOpenP * 180
             }
         }
@@ -260,10 +260,10 @@ ColumnLayout {
                     Layout.preferredHeight: 32
                     radius: 8
                     color: selected
-                        ? "#2CE2774A"
-                        : (eOptMa.containsMouse ? "#18FFFFFF" : "#0DFFFFFF")
+                        ? Theme.c("#2CE2774A")
+                        : (eOptMa.containsMouse ? Theme.c("#18FFFFFF") : Theme.c("#0DFFFFFF"))
                     border.width: 1
-                    border.color: selected ? "#70E2774A" : "transparent"
+                    border.color: selected ? Theme.c("#70E2774A") : "transparent"
 
                     RowLayout {
                         anchors.fill: parent
@@ -281,7 +281,7 @@ ColumnLayout {
                                     height: 5 + index * 2
                                     radius: 1
                                     anchors.bottom: parent.bottom
-                                    color: index <= eOpt.index ? "#E2774A" : "#332C28"
+                                    color: index <= eOpt.index ? Theme.c("#E2774A") : Theme.c("#332C28")
                                 }
                             }
                         }
@@ -291,7 +291,7 @@ ColumnLayout {
                             font.family: "Google Sans"
                             font.pixelSize: 12
                             font.weight: eOpt.selected ? Font.DemiBold : Font.Medium
-                            color: eOpt.selected ? "#FAF4EC" : "#D6CDC3"
+                            color: eOpt.selected ? Theme.c("#FAF4EC") : Theme.c("#D6CDC3")
                         }
 
                         Text {
@@ -299,7 +299,7 @@ ColumnLayout {
                             text: eOpt.modelData.note
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 10
-                            color: "#8E8379"
+                            color: Theme.c("#8E8379")
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignRight
                         }

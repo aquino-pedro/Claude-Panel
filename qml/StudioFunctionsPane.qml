@@ -18,13 +18,131 @@ Flickable {
         width: pane.width
         spacing: 6
 
+        // ---------- APPEARANCE: dark / light, and the wallpaper's colors (matugen) in either ----------
+        Text {
+            text: "APPEARANCE"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 10
+            font.weight: Font.Medium
+            font.letterSpacing: 0.6
+            color: Theme.c("#9E9388")
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 34
+            radius: 9
+            color: Theme.c("#0DFFFFFF")
+            Row {
+                anchors.fill: parent
+                anchors.margins: 3
+                spacing: 3
+                Repeater {
+                    model: [{ id: "dark", label: "☾  Dark" }, { id: "light", label: "☀  Light" }]
+                    delegate: Rectangle {
+                        id: modeBtn
+                        required property var modelData
+                        readonly property bool on: Theme.mode === modelData.id
+                        width: (parent.width - 3) / 2
+                        height: parent.height
+                        radius: 7
+                        color: on ? Theme.c("#E2774A") : (modeMa.containsMouse ? Theme.c("#16FFFFFF") : "transparent")
+                        Text {
+                            anchors.centerIn: parent
+                            text: modeBtn.modelData.label
+                            font.family: "Google Sans"
+                            font.pixelSize: 12
+                            font.weight: modeBtn.on ? Font.DemiBold : Font.Medium
+                            color: modeBtn.on ? Theme.c("#150D09") : Theme.c("#E6DCD2")
+                        }
+                        MouseArea {
+                            id: modeMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Theme.setMode(modeBtn.modelData.id)
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            id: matugenRow
+            Layout.fillWidth: true
+            Layout.preferredHeight: matugenCol.implicitHeight + 16
+            radius: 9
+            color: matugenMa.containsMouse ? Theme.c("#16FFFFFF") : Theme.c("#0DFFFFFF")
+            border.width: 1
+            border.color: Theme.followMatugen ? Theme.c("#38E2774A") : "transparent"
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                spacing: 8
+                Rectangle {
+                    Layout.preferredWidth: 16
+                    Layout.preferredHeight: 16
+                    radius: 4
+                    color: Theme.followMatugen ? Theme.c("#E2774A") : Theme.c("#18FFFFFF")
+                    border.width: 1
+                    border.color: Theme.followMatugen ? Theme.c("#FFAA7A") : Theme.c("#34FFFFFF")
+                    Text {
+                        visible: Theme.followMatugen
+                        anchors.centerIn: parent
+                        text: "✓"
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                        color: Theme.c("#150D09")
+                    }
+                }
+                Column {
+                    id: matugenCol
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        width: parent.width
+                        text: "Follow wallpaper colors (matugen)"
+                        font.family: "Google Sans"
+                        font.pixelSize: 12
+                        color: Theme.followMatugen ? Theme.c("#F4EDE5") : Theme.c("#9E9388")
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        width: parent.width
+                        text: Theme.matugenReady ? "Uses the " + (Theme.light ? "light" : "dark") + " palette of the current wallpaper"
+                                                 : "No matugen palette yet: change the wallpaper once"
+                        font.family: "Google Sans"
+                        font.pixelSize: 10
+                        color: Theme.c("#8E8379")
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+            MouseArea {
+                id: matugenMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Theme.setFollowMatugen(!Theme.followMatugen)
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            Layout.topMargin: 8
+            Layout.bottomMargin: 4
+            color: Theme.c("#1BFFFFFF")
+        }
+
         Text {
             text: "PANEL SETTINGS"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 10
             font.weight: Font.Medium
             font.letterSpacing: 0.6
-            color: "#9E9388"
+            color: Theme.c("#9E9388")
         }
 
         Repeater {
@@ -41,9 +159,9 @@ Flickable {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
                 radius: 9
-                color: tMa.containsMouse ? "#16FFFFFF" : "#0DFFFFFF"
+                color: tMa.containsMouse ? Theme.c("#16FFFFFF") : Theme.c("#0DFFFFFF")
                 border.width: 1
-                border.color: tRow.modelData.checked ? "#38E2774A" : "transparent"
+                border.color: tRow.modelData.checked ? Theme.c("#38E2774A") : "transparent"
 
                 RowLayout {
                     anchors.fill: parent
@@ -55,16 +173,16 @@ Flickable {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         radius: 4
-                        color: tRow.modelData.checked ? "#E2774A" : "#18FFFFFF"
+                        color: tRow.modelData.checked ? Theme.c("#E2774A") : Theme.c("#18FFFFFF")
                         border.width: 1
-                        border.color: tRow.modelData.checked ? "#FFAA7A" : "#34FFFFFF"
+                        border.color: tRow.modelData.checked ? Theme.c("#FFAA7A") : Theme.c("#34FFFFFF")
                         Text {
                             visible: tRow.modelData.checked
                             anchors.centerIn: parent
                             text: "✓"
                             font.pixelSize: 10
                             font.weight: Font.Bold
-                            color: "#150D09"
+                            color: Theme.c("#150D09")
                         }
                     }
 
@@ -73,7 +191,7 @@ Flickable {
                         text: tRow.modelData.label
                         font.family: "Google Sans"
                         font.pixelSize: 12
-                        color: tRow.modelData.checked ? "#F4EDE5" : "#9E9388"
+                        color: tRow.modelData.checked ? Theme.c("#F4EDE5") : Theme.c("#9E9388")
                         elide: Text.ElideRight
                     }
                 }
@@ -101,7 +219,7 @@ Flickable {
             Layout.preferredHeight: 1
             Layout.topMargin: 8
             Layout.bottomMargin: 4
-            color: "#1BFFFFFF"
+            color: Theme.c("#1BFFFFFF")
         }
 
         Text {
@@ -110,7 +228,7 @@ Flickable {
             font.pixelSize: 10
             font.weight: Font.Medium
             font.letterSpacing: 0.6
-            color: "#9E9388"
+            color: Theme.c("#9E9388")
         }
 
         Repeater {
@@ -121,7 +239,7 @@ Flickable {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 30
                 radius: 8
-                color: "#0DFFFFFF"
+                color: Theme.c("#0DFFFFFF")
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 10
@@ -132,19 +250,19 @@ Flickable {
                         text: "★  " + pane.store.shortPath(favRow.modelData)
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 11
-                        color: "#F2C79B"
+                        color: Theme.c("#F2C79B")
                         elide: Text.ElideMiddle
                     }
                     Rectangle {
                         Layout.preferredWidth: 18
                         Layout.preferredHeight: 18
                         radius: 9
-                        color: favDelMa.containsMouse ? "#32FFFFFF" : "transparent"
+                        color: favDelMa.containsMouse ? Theme.c("#32FFFFFF") : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: "✕"
                             font.pixelSize: 9
-                            color: favDelMa.containsMouse ? "#FAF4EC" : "#8E8379"
+                            color: favDelMa.containsMouse ? Theme.c("#FAF4EC") : Theme.c("#8E8379")
                         }
                         MouseArea {
                             id: favDelMa
@@ -166,9 +284,9 @@ Flickable {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 30
                 radius: 8
-                color: "#0DFFFFFF"
+                color: Theme.c("#0DFFFFFF")
                 border.width: 1
-                border.color: favInput.activeFocus ? "#68E2774A" : "#22FFFFFF"
+                border.color: favInput.activeFocus ? Theme.c("#68E2774A") : Theme.c("#22FFFFFF")
                 TextInput {
                     id: favInput
                     anchors.fill: parent
@@ -177,8 +295,8 @@ Flickable {
                     verticalAlignment: TextInput.AlignVCenter
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 11
-                    color: "#EFE6DC"
-                    selectionColor: "#80E2774A"
+                    color: Theme.c("#EFE6DC")
+                    selectionColor: Theme.c("#80E2774A")
                     clip: true
                     onAccepted: { pane.store.addFavorite(text); text = ""; }
                     Text {
@@ -186,7 +304,7 @@ Flickable {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "e.g. ~/projects/client"
                         font: favInput.font
-                        color: "#5E554D"
+                        color: Theme.c("#5E554D")
                     }
                 }
             }
@@ -194,7 +312,7 @@ Flickable {
                 Layout.preferredWidth: addLbl.implicitWidth + 18
                 Layout.preferredHeight: 30
                 radius: 8
-                color: addMa.containsMouse ? "#E2774A" : "#1CFFFFFF"
+                color: addMa.containsMouse ? Theme.c("#E2774A") : Theme.c("#1CFFFFFF")
                 Text {
                     id: addLbl
                     anchors.centerIn: parent
@@ -202,7 +320,7 @@ Flickable {
                     font.family: "Google Sans"
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
-                    color: addMa.containsMouse ? "#150D09" : "#E6DCD2"
+                    color: addMa.containsMouse ? Theme.c("#150D09") : Theme.c("#E6DCD2")
                 }
                 MouseArea {
                     id: addMa
@@ -218,7 +336,7 @@ Flickable {
             text: pane.store.folderError
             font.family: "Google Sans"
             font.pixelSize: 11
-            color: "#FF7A66"
+            color: Theme.c("#FF7A66")
         }
 
         // ---------- SESSION GROUPS (also right-click in the Sessions list) ----------
@@ -227,7 +345,7 @@ Flickable {
             Layout.preferredHeight: 1
             Layout.topMargin: 8
             Layout.bottomMargin: 4
-            color: "#1BFFFFFF"
+            color: Theme.c("#1BFFFFFF")
         }
 
         Text {
@@ -236,7 +354,7 @@ Flickable {
             font.pixelSize: 10
             font.weight: Font.Medium
             font.letterSpacing: 0.6
-            color: "#9E9388"
+            color: Theme.c("#9E9388")
         }
 
         Repeater {
@@ -248,9 +366,9 @@ Flickable {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 30
                 radius: 8
-                color: "#0DFFFFFF"
+                color: Theme.c("#0DFFFFFF")
                 border.width: 1
-                border.color: gName.activeFocus ? "#68E2774A" : "transparent"
+                border.color: gName.activeFocus ? Theme.c("#68E2774A") : "transparent"
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 10
@@ -263,8 +381,8 @@ Flickable {
                         text: gRow.modelData.name
                         font.family: "Google Sans"
                         font.pixelSize: 12
-                        color: "#EFE6DC"
-                        selectionColor: "#80E2774A"
+                        color: Theme.c("#EFE6DC")
+                        selectionColor: Theme.c("#80E2774A")
                         clip: true
                         onEditingFinished: if (text.trim() !== "" && text !== gRow.modelData.name) pane.store.renameGroup(gRow.modelData.id, text)
                         Keys.onEscapePressed: { text = gRow.modelData.name; focus = false; }
@@ -273,7 +391,7 @@ Flickable {
                         text: gRow.modelData.sessionIds.length
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
-                        color: "#8E8379"
+                        color: Theme.c("#8E8379")
                         rightPadding: 4
                     }
                     Repeater {
@@ -288,12 +406,12 @@ Flickable {
                             Layout.preferredWidth: 20
                             Layout.preferredHeight: 20
                             radius: 10
-                            color: gBtnMa.containsMouse && gBtn.modelData.on ? "#32FFFFFF" : "transparent"
+                            color: gBtnMa.containsMouse && gBtn.modelData.on ? Theme.c("#32FFFFFF") : "transparent"
                             Text {
                                 anchors.centerIn: parent
                                 text: gBtn.modelData.glyph
                                 font.pixelSize: gBtn.modelData.act === "del" ? 9 : 12
-                                color: !gBtn.modelData.on ? "#3E3731" : (gBtnMa.containsMouse ? "#FAF4EC" : "#8E8379")
+                                color: !gBtn.modelData.on ? Theme.c("#3E3731") : (gBtnMa.containsMouse ? Theme.c("#FAF4EC") : Theme.c("#8E8379"))
                             }
                             MouseArea {
                                 id: gBtnMa
@@ -321,9 +439,9 @@ Flickable {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 30
                 radius: 8
-                color: "#0DFFFFFF"
+                color: Theme.c("#0DFFFFFF")
                 border.width: 1
-                border.color: groupInput.activeFocus ? "#68E2774A" : "#22FFFFFF"
+                border.color: groupInput.activeFocus ? Theme.c("#68E2774A") : Theme.c("#22FFFFFF")
                 TextInput {
                     id: groupInput
                     anchors.fill: parent
@@ -332,8 +450,8 @@ Flickable {
                     verticalAlignment: TextInput.AlignVCenter
                     font.family: "Google Sans"
                     font.pixelSize: 12
-                    color: "#EFE6DC"
-                    selectionColor: "#80E2774A"
+                    color: Theme.c("#EFE6DC")
+                    selectionColor: Theme.c("#80E2774A")
                     clip: true
                     onAccepted: { pane.store.createGroup(text, ""); text = ""; }
                     Text {
@@ -341,7 +459,7 @@ Flickable {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "New group name"
                         font: groupInput.font
-                        color: "#5E554D"
+                        color: Theme.c("#5E554D")
                     }
                 }
             }
@@ -349,7 +467,7 @@ Flickable {
                 Layout.preferredWidth: addGroupLbl.implicitWidth + 18
                 Layout.preferredHeight: 30
                 radius: 8
-                color: addGroupMa.containsMouse ? "#E2774A" : "#1CFFFFFF"
+                color: addGroupMa.containsMouse ? Theme.c("#E2774A") : Theme.c("#1CFFFFFF")
                 Text {
                     id: addGroupLbl
                     anchors.centerIn: parent
@@ -357,7 +475,7 @@ Flickable {
                     font.family: "Google Sans"
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
-                    color: addGroupMa.containsMouse ? "#150D09" : "#E6DCD2"
+                    color: addGroupMa.containsMouse ? Theme.c("#150D09") : Theme.c("#E6DCD2")
                 }
                 MouseArea {
                     id: addGroupMa
@@ -377,9 +495,9 @@ Flickable {
                 Layout.preferredWidth: importLbl.implicitWidth + 20
                 Layout.preferredHeight: 28
                 radius: 8
-                color: importMa.containsMouse ? "#28E2774A" : "#14FFFFFF"
+                color: importMa.containsMouse ? Theme.c("#28E2774A") : Theme.c("#14FFFFFF")
                 border.width: 1
-                border.color: importMa.containsMouse ? "#68E2774A" : "#22FFFFFF"
+                border.color: importMa.containsMouse ? Theme.c("#68E2774A") : Theme.c("#22FFFFFF")
                 Text {
                     id: importLbl
                     anchors.centerIn: parent
@@ -387,7 +505,7 @@ Flickable {
                     font.family: "Google Sans"
                     font.pixelSize: 11
                     font.weight: Font.Medium
-                    color: "#EFE6DC"
+                    color: Theme.c("#EFE6DC")
                 }
                 MouseArea {
                     id: importMa
@@ -402,7 +520,7 @@ Flickable {
                 text: pane.store.importStatus
                 font.family: "Google Sans"
                 font.pixelSize: 11
-                color: "#9E9388"
+                color: Theme.c("#9E9388")
                 elide: Text.ElideRight
             }
         }
@@ -414,7 +532,7 @@ Flickable {
             Layout.preferredHeight: 1
             Layout.topMargin: 8
             Layout.bottomMargin: 4
-            color: "#1BFFFFFF"
+            color: Theme.c("#1BFFFFFF")
         }
 
         RowLayout {
@@ -428,7 +546,7 @@ Flickable {
                 font.pixelSize: 10
                 font.weight: Font.Medium
                 font.letterSpacing: 0.6
-                color: "#9E9388"
+                color: Theme.c("#9E9388")
             }
 
             Item { Layout.fillWidth: true }
@@ -437,7 +555,7 @@ Flickable {
                 text: pane.updater && pane.updater.localVersion ? ("v" + pane.updater.localVersion) : ""
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 10
-                color: pane.updater && pane.updater.updateAvailable ? "#FFAA7A" : "#8E8379"
+                color: pane.updater && pane.updater.updateAvailable ? Theme.c("#FFAA7A") : Theme.c("#8E8379")
             }
         }
 
@@ -447,13 +565,13 @@ Flickable {
             Layout.fillWidth: true
             Layout.preferredHeight: updateCol.implicitHeight + 20
             radius: 10
-            color: "#0DFFFFFF"
+            color: Theme.c("#0DFFFFFF")
             border.width: 1
             border.color: {
                 if (!pane.updater) return "transparent";
-                if (pane.updater.restartNeeded) return "#557DD18A";
-                if (pane.updater.updateAvailable) return "#58E2774A";
-                return "#18FFFFFF";
+                if (pane.updater.restartNeeded) return Theme.c("#557DD18A");
+                if (pane.updater.updateAvailable) return Theme.c("#58E2774A");
+                return Theme.c("#18FFFFFF");
             }
 
             readonly property bool busy: pane.updater !== null && (pane.updater.checking || pane.updater.updating)
@@ -479,11 +597,11 @@ Flickable {
                         font.weight: (updateCard.hasUpdate || updateCard.needsRestart) ? Font.DemiBold : Font.Medium
                         wrapMode: Text.WordWrap
                         color: {
-                            if (!pane.updater) return "#F4EDE5";
-                            if (pane.updater.lastError !== "") return "#F28B82";
-                            if (pane.updater.restartNeeded) return "#7DD18A";
-                            if (pane.updater.updateAvailable) return "#FFD7BE";
-                            return "#F4EDE5";
+                            if (!pane.updater) return Theme.c("#F4EDE5");
+                            if (pane.updater.lastError !== "") return Theme.c("#F28B82");
+                            if (pane.updater.restartNeeded) return Theme.c("#7DD18A");
+                            if (pane.updater.updateAvailable) return Theme.c("#FFD7BE");
+                            return Theme.c("#F4EDE5");
                         }
                         text: {
                             if (!pane.updater) return "";
@@ -503,7 +621,7 @@ Flickable {
                         Layout.fillWidth: true
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
-                        color: "#8E8379"
+                        color: Theme.c("#8E8379")
                         elide: Text.ElideRight
                         text: {
                             if (!pane.updater) return "";
@@ -525,9 +643,9 @@ Flickable {
                         Layout.preferredHeight: 30
                         radius: 8
                         opacity: updateCard.busy ? 0.5 : 1.0
-                        color: checkMa.containsMouse && !updateCard.busy ? "#20FFFFFF" : "#12FFFFFF"
+                        color: checkMa.containsMouse && !updateCard.busy ? Theme.c("#20FFFFFF") : Theme.c("#12FFFFFF")
                         border.width: 1
-                        border.color: checkMa.containsMouse && !updateCard.busy ? "#32FFFFFF" : "#1EFFFFFF"
+                        border.color: checkMa.containsMouse && !updateCard.busy ? Theme.c("#32FFFFFF") : Theme.c("#1EFFFFFF")
                         Behavior on color { ColorAnimation { duration: 140 } }
 
                         Text {
@@ -536,7 +654,7 @@ Flickable {
                             font.family: "Google Sans"
                             font.pixelSize: 12
                             font.weight: Font.Medium
-                            color: "#D8CEC4"
+                            color: Theme.c("#D8CEC4")
                         }
 
                         MouseArea {
@@ -557,16 +675,16 @@ Flickable {
                         opacity: updateCard.busy ? 0.55 : 1.0
                         color: {
                             if (updateCard.needsRestart)
-                                return updMa.containsMouse ? "#387DD18A" : "#227DD18A";
+                                return updMa.containsMouse ? Theme.c("#387DD18A") : Theme.c("#227DD18A");
                             if (updateCard.hasUpdate)
-                                return updMa.containsMouse ? "#F08558" : "#E2774A";
-                            return updMa.containsMouse && !updateCard.busy ? "#2CE2774A" : "#1AE2774A";
+                                return updMa.containsMouse ? Theme.c("#F08558") : Theme.c("#E2774A");
+                            return updMa.containsMouse && !updateCard.busy ? Theme.c("#2CE2774A") : Theme.c("#1AE2774A");
                         }
                         border.width: 1
                         border.color: {
-                            if (updateCard.needsRestart) return "#707DD18A";
-                            if (updateCard.hasUpdate) return "#FFAA7A";
-                            return "#44E2774A";
+                            if (updateCard.needsRestart) return Theme.c("#707DD18A");
+                            if (updateCard.hasUpdate) return Theme.c("#FFAA7A");
+                            return Theme.c("#44E2774A");
                         }
                         Behavior on color { ColorAnimation { duration: 140 } }
 
@@ -582,7 +700,7 @@ Flickable {
                             font.family: "Google Sans"
                             font.pixelSize: 12
                             font.weight: (updateCard.hasUpdate || updateCard.needsRestart) ? Font.DemiBold : Font.Medium
-                            color: updateCard.hasUpdate ? "#150D09" : (updateCard.needsRestart ? "#B9F0C0" : "#FFD7BE")
+                            color: updateCard.hasUpdate ? Theme.c("#150D09") : (updateCard.needsRestart ? Theme.c("#B9F0C0") : Theme.c("#FFD7BE"))
                         }
 
                         MouseArea {

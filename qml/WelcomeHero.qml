@@ -177,7 +177,7 @@ Item {
             width: 14 * (1 - hero.sparkP * 0.5)
             height: width
             radius: width * 0.5
-            color: "#FFF6EA"
+            color: Theme.c("#FFF6EA")
             opacity: Math.max(0, 1 - hero.sparkP * 1.4)
         }
     }
@@ -202,7 +202,7 @@ Item {
         ClaudeLogo {
             id: heroLogo
             size: hero.logoSize
-            color: "#E2774A"
+            color: Theme.c("#E2774A")
             glowOpacity: (0.48 + 0.30 * Math.sin(hero.glideP * Math.PI)) * hero.logoP
             glowScale: 2.05
             iconScale: 0.16 + 0.84 * hero.logoP
@@ -266,7 +266,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: glyphSlot.modelData
                         font: titleSpec.font
-                        color: "#FAF4EC"
+                        color: Theme.c("#FAF4EC")
                         opacity: Math.min(1, glyphSlot.p * 1.35)
                         scale: 0.78 + 0.22 * glyphSlot.p
                         transform: Translate {
@@ -384,7 +384,7 @@ Item {
             ClaudeLogo {
                 anchors.verticalCenter: parent.verticalCenter
                 size: Math.round(hero.greetSize * 1.15)
-                color: "#E2774A"
+                color: Theme.c("#E2774A")
                 glowOpacity: 0.58 * hero.greetP
                 glowScale: 2.2
                 iconScale: 0.62 + 0.38 * hero.greetP
@@ -398,7 +398,7 @@ Item {
                 font.family: "Noto Serif"
                 font.pixelSize: hero.greetSize
                 font.weight: Font.Medium
-                color: "#F5EEE6"
+                color: Theme.c("#F5EEE6")
 
                 TextMetrics { id: gMetrics; font: greetText.font; text: hero.greetingText.length > 0 ? hero.greetingText.charAt(0) : "G" }
 
@@ -406,7 +406,7 @@ Item {
                     id: greetClawd
                     autoWave: false
                     initialDelay: 120
-                    bodyColor: "#E2774A"
+                    bodyColor: Theme.c("#E2774A")
                     unit: Math.max(2.5, hero.greetSize * 0.095)
                     x: Math.round(gMetrics.tightBoundingRect.x + gMetrics.tightBoundingRect.width * 0.5 - width * 0.5)
                     y: -height - 4 - (1 - hero.clawdP) * unit * 8
@@ -424,7 +424,7 @@ Item {
                 font.family: "Noto Serif"
                 font.pixelSize: hero.greetSize
                 font.weight: Font.Bold
-                color: "#E68052"
+                color: Theme.c("#E68052")
                 opacity: Math.min(1, Math.max(0, (hero.greetP - 0.15) / 0.85))
                 transform: Translate { x: Math.max(0, (1 - hero.greetP) * 14) }
             }

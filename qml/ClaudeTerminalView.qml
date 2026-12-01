@@ -15,7 +15,8 @@ Item {
     property bool started: false
 
     signal finished()
-    // panel keys taken before Claude sees them: Ctrl+B "sidebar" (left sidebar), Ctrl+\ "split" (split view)
+    // panel keys taken before Claude sees them: Ctrl+B "sidebar" (left sidebar), Ctrl+\ "split" (split view),
+    // Ctrl+PgUp / Ctrl+PgDown "prevTab" / "nextTab" (the active group's tabs), Ctrl+W "closeTab", Ctrl+T "newTab"
     signal shortcut(string name)
     signal focused()                    // clicked into: in a split view this terminal becomes the active one
 
@@ -36,13 +37,19 @@ Item {
     }
     readonly property int shellPid: started ? session.getShellPID() : 0
 
-    // the panel's own background and text over a bundled scheme (only when its own scheme is not available)
+    // background and text follow the theme the session started in (Claude draws its screen for that theme)
+    property bool lightTheme: false
+    onLightThemeChanged: tint()
     function tint() {
-        if (term.colorScheme === "ClaudePanel") return;
-        term.setBackgroundColor("#161412");
-        term.setForegroundColor("#EFE6DC");
+        const t = Theme.terminal(lightTheme);
+        term.setBackgroundColor(t.bg);
+        term.setForegroundColor(t.fg);
     }
     Component.onCompleted: Qt.callLater(tint)
+    Connections {
+        target: Theme
+        function onVersionChanged() { root.tint(); }
+    }
 
     QMLTermWidget {
         id: term
@@ -68,8 +75,25 @@ Item {
 
         // Ctrl+Shift+C / Ctrl+Shift+V copy and paste, as in other Linux terminals
         Keys.onPressed: function(event) {
-            if (event.modifiers === Qt.ControlModifier && (event.key === Qt.Key_B || event.key === Qt.Key_Backslash)) {
-                root.shortcut(event.key === Qt.Key_B ? "sidebar" : "split");
+            const panelKeys = { [Qt.Key_B]: "sidebar", [Qt.Key_Backslash]: "split",
+                                [Qt.Key_PageUp]: "prevTab", [Qt.Key_PageDown]: "nextTab",
+                                [Qt.Key_W]: "closeTab", [Qt.Key_T]: "newTab" };
+            // Shift+Enter: a new line in the prompt instead of sending it. The terminal would send a plain Enter,
+            // so send the line-feed byte Claude reads as a line break (what Ctrl+J sends)
+            if (event.modifiers === Qt.ShiftModifier && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                root.sendText("\n");
+                event.accepted = true;
+                return;
+            }
+            // Ctrl+Backspace: delete the previous word. The terminal would send a plain backspace, so send the
+            // ^W byte Claude (like a shell) reads as "delete word" (the Ctrl+W key itself closes the tab here)
+            if (event.modifiers === Qt.ControlModifier && event.key === Qt.Key_Backspace) {
+                root.sendText("\x17");
+                event.accepted = true;
+                return;
+            }
+            if (event.modifiers === Qt.ControlModifier && panelKeys[event.key] !== undefined) {
+                root.shortcut(panelKeys[event.key]);
                 event.accepted = true;
                 return;
             }
@@ -88,7 +112,7 @@ Item {
             anchors.fill: parent
             anchors.margins: 1
             radius: width / 2
-            color: "#E2774A"
+            color: Theme.c("#E2774A")
             opacity: 0.45
         }
     }

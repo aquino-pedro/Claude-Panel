@@ -34,14 +34,14 @@ Flickable {
                     font.pixelSize: 10
                     font.weight: Font.Medium
                     font.letterSpacing: 0.6
-                    color: "#EB9B73"
+                    color: Theme.c("#EB9B73")
                 }
                 Item { Layout.fillWidth: true }
                 Rectangle {
                     Layout.preferredWidth: cntLbl.implicitWidth + 10
                     Layout.preferredHeight: 16
                     radius: 8
-                    color: "#28E2774A"
+                    color: Theme.c("#28E2774A")
                     Text {
                         id: cntLbl
                         anchors.centerIn: parent
@@ -49,7 +49,7 @@ Flickable {
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
                         font.weight: Font.Bold
-                        color: "#FFAA7A"
+                        color: Theme.c("#FFAA7A")
                     }
                 }
             }
@@ -64,19 +64,19 @@ Flickable {
                     Layout.preferredHeight: 46
                     radius: 9
                     color: selected
-                        ? "#2AE2774A"
-                        : (edMa.containsMouse ? "#16FFFFFF" : "#0DFFFFFF")
+                        ? Theme.c("#2AE2774A")
+                        : (edMa.containsMouse ? Theme.c("#16FFFFFF") : Theme.c("#0DFFFFFF"))
                     border.width: 1
                     border.color: selected
-                        ? "#78E2774A"
-                        : (edMa.containsMouse ? "#28FFFFFF" : "transparent")
+                        ? Theme.c("#78E2774A")
+                        : (edMa.containsMouse ? Theme.c("#28FFFFFF") : "transparent")
 
                     Rectangle {
                         visible: edRow.selected
                         width: 3
                         height: 22
                         radius: 1.5
-                        color: "#E2774A"
+                        color: Theme.c("#E2774A")
                         anchors.left: parent.left
                         anchors.leftMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
@@ -99,7 +99,7 @@ Flickable {
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
                                 font.weight: edRow.selected ? Font.DemiBold : Font.Normal
-                                color: edRow.selected ? "#FFF6ED" : "#EAE0D6"
+                                color: edRow.selected ? Theme.c("#FFF6ED") : Theme.c("#EAE0D6")
                                 elide: Text.ElideMiddle
                             }
                             Text {
@@ -107,7 +107,7 @@ Flickable {
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 10
                                 font.weight: Font.Bold
-                                color: edRow.modelData.badge === "A" ? "#7DD18A" : "#F0A472"
+                                color: edRow.modelData.badge === "A" ? Theme.c("#7DD18A") : Theme.c("#F0A472")
                             }
                         }
 
@@ -116,7 +116,7 @@ Flickable {
                             text: edRow.modelData.path
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 9
-                            color: "#8D8278"
+                            color: Theme.c("#8D8278")
                             elide: Text.ElideLeft
                         }
                     }
@@ -145,7 +145,7 @@ Flickable {
                 font.pixelSize: 10
                 font.weight: Font.Medium
                 font.letterSpacing: 0.6
-                color: "#9E9388"
+                color: Theme.c("#9E9388")
             }
 
             Repeater {
@@ -158,12 +158,12 @@ Flickable {
                     Layout.preferredHeight: 34
                     radius: 9
                     color: selected
-                        ? "#24E2774A"
-                        : (wsMa.containsMouse ? "#15FFFFFF" : "#0BFFFFFF")
+                        ? Theme.c("#24E2774A")
+                        : (wsMa.containsMouse ? Theme.c("#15FFFFFF") : Theme.c("#0BFFFFFF"))
                     border.width: 1
                     border.color: selected
-                        ? "#68E2774A"
-                        : (wsMa.containsMouse ? "#24FFFFFF" : "transparent")
+                        ? Theme.c("#68E2774A")
+                        : (wsMa.containsMouse ? Theme.c("#24FFFFFF") : "transparent")
 
                     RowLayout {
                         anchors.fill: parent
@@ -175,14 +175,14 @@ Flickable {
                             text: wsRow.modelData.name
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
-                            color: wsRow.selected ? "#FAF4EC" : "#D4CBC1"
+                            color: wsRow.selected ? Theme.c("#FAF4EC") : Theme.c("#D4CBC1")
                             elide: Text.ElideMiddle
                         }
                         Text {
                             text: wsRow.modelData.badge
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 10
-                            color: wsRow.selected ? "#E8926B" : "#8D8278"
+                            color: wsRow.selected ? Theme.c("#E8926B") : Theme.c("#8D8278")
                         }
                     }
 

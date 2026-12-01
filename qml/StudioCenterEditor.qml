@@ -68,6 +68,19 @@ Rectangle {
         folderMenu.visible = true;
     }
     property var tabMenuItem: null
+    // menus close on a press anywhere else in the panel (ClaudeStudioView watches the whole window)
+    function outside(popup, from, x, y) {
+        const p = popup.mapFromItem(from, x, y);
+        return p.x < 0 || p.y < 0 || p.x > popup.width || p.y > popup.height;
+    }
+    readonly property bool menuOpen: tabMenu.visible || folderMenu.visible
+    // true when the press was outside every open menu here (they are closed then)
+    function dismissAt(from, x, y) {
+        if ((tabMenu.visible && !outside(tabMenu, from, x, y)) || (folderMenu.visible && !outside(folderMenu, from, x, y))) return false;
+        closeMenus();
+        return true;
+    }
+    function closeMenus() { tabMenu.visible = false; folderMenu.visible = false; }
 
     // tab drag: which group and gap (0..count) the dragged tab would land in
     property int dropGroup: -1
@@ -84,7 +97,7 @@ Rectangle {
     }
 
     function phaseColor(phase) {
-        return phase === "attention" ? "#FF7A66" : phase === "working" ? "#E2774A" : phase === "done" ? "#7DD18A" : "transparent";
+        return phase === "attention" ? Theme.c("#FF7A66") : phase === "working" ? Theme.c("#E2774A") : phase === "done" ? Theme.c("#7DD18A") : "transparent";
     }
 
     readonly property var activeFile: {
@@ -96,8 +109,8 @@ Rectangle {
     }
 
     radius: 16
-    color: "#161412"     // a dark gray, a step above the panel's black (the terminal scheme matches)
-    border.color: "#44E2774A"
+    color: Theme.c("#161412")     // a dark gray, a step above the panel's black (the terminal scheme matches)
+    border.color: Theme.c("#44E2774A")
     border.width: 1
     clip: true
 
@@ -108,8 +121,8 @@ Rectangle {
         anchors.top: parent.top
         height: 96
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#1CE2774A" }
-            GradientStop { position: 1.0; color: "#00E2774A" }
+            GradientStop { position: 0.0; color: Theme.c("#1CE2774A") }
+            GradientStop { position: 1.0; color: Theme.c("#00E2774A") }
         }
     }
 
@@ -126,7 +139,7 @@ Rectangle {
             y: 0
             width: center.colW
             height: center.barH
-            color: "#110E0C"
+            color: Theme.c("#110E0C")
 
             // the gap a point (bar coordinates) falls in, and where to draw the drop line for it
             function slotAt(px) {
@@ -145,14 +158,14 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.top: parent.top
                 height: 1
-                color: "#1AFFFFFF"
+                color: Theme.c("#1AFFFFFF")
             }
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: 1
-                color: "#22FFFFFF"
+                color: Theme.c("#22FFFFFF")
             }
 
             RowLayout {
@@ -176,7 +189,7 @@ Rectangle {
                         readonly property real maxW: Math.max(90, Math.min(220, (center.colW - 150) / Math.max(1, bar.modelData.tabs.length)))
                         Layout.preferredWidth: Math.min(maxW, sTabRow.implicitWidth + 22)
                         Layout.fillHeight: true
-                        color: selected ? "#161412" : (sTabMa.containsMouse ? "#15FFFFFF" : "transparent")
+                        color: selected ? Theme.c("#161412") : (sTabMa.containsMouse ? Theme.c("#15FFFFFF") : "transparent")
                         opacity: sTabMa.dragging ? 0.55 : 1
 
                         // top line: orange on the focused tab, faint on the shown tab of the other groups
@@ -186,7 +199,7 @@ Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             height: 2
-                            color: sTab.selected ? "#E2774A" : "#70E2774A"
+                            color: sTab.selected ? Theme.c("#E2774A") : Theme.c("#70E2774A")
                         }
 
                         MouseArea {
@@ -234,7 +247,7 @@ Rectangle {
                                 height: 7
                                 radius: 3.5
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: sTab.modelData.phase === "idle" ? (sTab.selected ? "#E2774A" : "#5A5048") : center.phaseColor(sTab.modelData.phase)
+                                color: sTab.modelData.phase === "idle" ? (sTab.selected ? Theme.c("#E2774A") : Theme.c("#5A5048")) : center.phaseColor(sTab.modelData.phase)
                                 SequentialAnimation on opacity {
                                     running: sTab.modelData.phase === "working" || sTab.modelData.phase === "attention"
                                     loops: Animation.Infinite
@@ -249,7 +262,7 @@ Rectangle {
                                 font.family: "Google Sans"
                                 font.pixelSize: 12
                                 font.weight: sTab.selected ? Font.DemiBold : Font.Medium
-                                color: sTab.selected ? "#FAF4EC" : "#B5ABA0"
+                                color: sTab.selected ? Theme.c("#FAF4EC") : Theme.c("#B5ABA0")
                                 elide: Text.ElideRight
                                 anchors.verticalCenter: parent.verticalCenter
                             }
@@ -257,13 +270,13 @@ Rectangle {
                                 width: 16
                                 height: 16
                                 radius: 8
-                                color: sCloseMa.containsMouse ? "#32FFFFFF" : "transparent"
+                                color: sCloseMa.containsMouse ? Theme.c("#32FFFFFF") : "transparent"
                                 anchors.verticalCenter: parent.verticalCenter
                                 Text {
                                     anchors.centerIn: parent
                                     text: "✕"
                                     font.pixelSize: 9
-                                    color: sCloseMa.containsMouse ? "#FAF4EC" : "#8E8379"
+                                    color: sCloseMa.containsMouse ? Theme.c("#FAF4EC") : Theme.c("#8E8379")
                                 }
                                 MouseArea {
                                     id: sCloseMa
@@ -285,14 +298,14 @@ Rectangle {
                     Layout.alignment: Qt.AlignVCenter
                     radius: 8
                     readonly property bool lit: plusMa.containsMouse || (folderMenu.visible && center.menuGroup === bar.index)
-                    color: lit ? "#28E2774A" : "transparent"
+                    color: lit ? Theme.c("#28E2774A") : "transparent"
                     Text {
                         anchors.centerIn: parent
                         text: "+"
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 15
                         font.weight: Font.Bold
-                        color: plusBtn.lit ? "#FFAA7A" : "#8E8379"
+                        color: plusBtn.lit ? Theme.c("#FFAA7A") : Theme.c("#8E8379")
                     }
                     MouseArea {
                         id: plusMa
@@ -309,7 +322,7 @@ Rectangle {
                     Layout.preferredWidth: 1
                     Layout.preferredHeight: 18
                     Layout.alignment: Qt.AlignVCenter
-                    color: "#2AFFFFFF"
+                    color: Theme.c("#2AFFFFFF")
                 }
                 Repeater {
                     model: bar.focusedGroup ? center.openTabs : []
@@ -319,7 +332,7 @@ Rectangle {
                         readonly property bool selected: center.activeTabId === fTab.modelData.id
                         Layout.preferredWidth: Math.min(200, fTabRow.implicitWidth + 20)
                         Layout.fillHeight: true
-                        color: selected ? "#161412" : (fTabMa.containsMouse ? "#15FFFFFF" : "transparent")
+                        color: selected ? Theme.c("#161412") : (fTabMa.containsMouse ? Theme.c("#15FFFFFF") : "transparent")
 
                         Rectangle {
                             visible: fTab.selected
@@ -327,7 +340,7 @@ Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             height: 2
-                            color: "#E2774A"
+                            color: Theme.c("#E2774A")
                         }
 
                         MouseArea {
@@ -351,7 +364,7 @@ Rectangle {
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 10
                                 font.weight: Font.Bold
-                                color: fTab.modelData.badge === "A" ? "#7DD18A" : (fTab.modelData.badge === "M" ? "#F0A472" : "#8E8379")
+                                color: fTab.modelData.badge === "A" ? Theme.c("#7DD18A") : (fTab.modelData.badge === "M" ? Theme.c("#F0A472") : Theme.c("#8E8379"))
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Text {
@@ -359,20 +372,20 @@ Rectangle {
                                 font.family: "Google Sans"
                                 font.pixelSize: 12
                                 font.weight: fTab.selected ? Font.DemiBold : Font.Medium
-                                color: fTab.selected ? "#FAF4EC" : "#BEB4AA"
+                                color: fTab.selected ? Theme.c("#FAF4EC") : Theme.c("#BEB4AA")
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Rectangle {
                                 width: 16
                                 height: 16
                                 radius: 8
-                                color: fCloseMa.containsMouse ? "#32FFFFFF" : "transparent"
+                                color: fCloseMa.containsMouse ? Theme.c("#32FFFFFF") : "transparent"
                                 anchors.verticalCenter: parent.verticalCenter
                                 Text {
                                     anchors.centerIn: parent
                                     text: "✕"
                                     font.pixelSize: 9
-                                    color: fCloseMa.containsMouse ? "#FAF4EC" : "#8E8379"
+                                    color: fCloseMa.containsMouse ? Theme.c("#FAF4EC") : Theme.c("#8E8379")
                                 }
                                 MouseArea {
                                     id: fCloseMa
@@ -388,47 +401,6 @@ Rectangle {
 
                 Item { Layout.fillWidth: true }
 
-                // fold the panel away (the sessions keep running; the Waybar icon brings it back) — last bar only
-                Rectangle {
-                    id: foldBtn
-                    visible: bar.index === center.barModel.length - 1
-                    Layout.preferredWidth: foldRow.implicitWidth + 20
-                    Layout.preferredHeight: 26
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: 8
-                    color: foldMa.containsMouse ? "#28E2774A" : "#14FFFFFF"
-                    border.width: 1
-                    border.color: foldMa.containsMouse ? "#68E2774A" : "#22FFFFFF"
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                    Row {
-                        id: foldRow
-                        anchors.centerIn: parent
-                        spacing: 6
-                        Text {
-                            text: "↙"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
-                            font.weight: Font.Bold
-                            color: foldMa.containsMouse ? "#FFAA7A" : "#E2774A"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Text {
-                            text: "Fold"
-                            font.family: "Google Sans"
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                            color: foldMa.containsMouse ? "#FAF4EC" : "#C9BEB3"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-                    MouseArea {
-                        id: foldMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: center.foldRequested()
-                    }
-                }
             }
         }
     }
@@ -442,7 +414,7 @@ Rectangle {
         width: 2
         height: center.barH - 12
         radius: 1
-        color: "#E2774A"
+        color: Theme.c("#E2774A")
     }
 
     // a line between the columns
@@ -454,7 +426,7 @@ Rectangle {
             y: 0
             width: 1
             height: center.height
-            color: "#2AFFFFFF"
+            color: Theme.c("#2AFFFFFF")
         }
     }
 
@@ -498,7 +470,7 @@ Rectangle {
             radius: 10
             color: "transparent"
             border.width: 1
-            border.color: "#70E2774A"
+            border.color: Theme.c("#70E2774A")
         }
 
         // no tab open (also how the panel starts): no claude runs until one is asked for
@@ -509,7 +481,7 @@ Rectangle {
             ClaudeLogo {
                 anchors.horizontalCenter: parent.horizontalCenter
                 size: 56
-                color: "#E2774A"
+                color: Theme.c("#E2774A")
                 glowOpacity: 0.45
             }
             Text {
@@ -518,14 +490,14 @@ Rectangle {
                 font.family: "Google Sans"
                 font.pixelSize: 16
                 font.weight: Font.DemiBold
-                color: "#FAF4EC"
+                color: Theme.c("#FAF4EC")
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "Start a new one, or resume a conversation from the Sessions list"
                 font.family: "Google Sans"
                 font.pixelSize: 12
-                color: "#9E9388"
+                color: Theme.c("#9E9388")
             }
             Rectangle {
                 id: emptyNewBtn
@@ -533,9 +505,9 @@ Rectangle {
                 width: emptyNewLbl.implicitWidth + 32
                 height: 34
                 radius: 9
-                color: emptyNewMa.containsMouse ? "#3AE2774A" : "#22E2774A"
+                color: emptyNewMa.containsMouse ? Theme.c("#3AE2774A") : Theme.c("#22E2774A")
                 border.width: 1
-                border.color: "#80E2774A"
+                border.color: Theme.c("#80E2774A")
                 Text {
                     id: emptyNewLbl
                     anchors.centerIn: parent
@@ -543,7 +515,7 @@ Rectangle {
                     font.family: "Google Sans"
                     font.pixelSize: 13
                     font.weight: Font.Medium
-                    color: "#FFD7BE"
+                    color: Theme.c("#FFD7BE")
                 }
                 MouseArea {
                     id: emptyNewMa
@@ -563,9 +535,9 @@ Rectangle {
             width: center.colW - 24
             height: 38
             radius: 10
-            color: "#161210"
+            color: Theme.c("#161210")
             border.width: 1
-            border.color: "#8CE2774A"
+            border.color: Theme.c("#8CE2774A")
 
             RowLayout {
                 anchors.fill: parent
@@ -576,14 +548,14 @@ Rectangle {
                     text: "●"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 11
-                    color: "#FFAA7A"
+                    color: Theme.c("#FFAA7A")
                 }
                 Text {
                     Layout.fillWidth: true
                     text: center.attentionText !== "" ? center.attentionText : "Claude is waiting for you in the terminal"
                     font.family: "Google Sans"
                     font.pixelSize: 12
-                    color: "#EFE6DC"
+                    color: Theme.c("#EFE6DC")
                     elide: Text.ElideRight
                 }
             }
@@ -608,9 +580,9 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 46
                 radius: 10
-                color: "#13100E"
+                color: Theme.c("#13100E")
                 border.width: 1
-                border.color: "#22FFFFFF"
+                border.color: Theme.c("#22FFFFFF")
 
                 RowLayout {
                     anchors.fill: parent
@@ -626,7 +598,7 @@ Rectangle {
                             text: center.activeFile ? center.activeFile.path : ""
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
-                            color: "#F2A87C"
+                            color: Theme.c("#F2A87C")
                             elide: Text.ElideMiddle
                         }
                         Text {
@@ -634,7 +606,7 @@ Rectangle {
                             text: center.activeFile ? center.activeFile.summary : ""
                             font.family: "Google Sans"
                             font.pixelSize: 11
-                            color: "#9C9084"
+                            color: Theme.c("#9C9084")
                             elide: Text.ElideRight
                         }
                     }
@@ -643,9 +615,9 @@ Rectangle {
                         Layout.preferredWidth: backTermLbl.implicitWidth + 18
                         Layout.preferredHeight: 26
                         radius: 8
-                        color: backTermMa.containsMouse ? "#28E2774A" : "#14FFFFFF"
+                        color: backTermMa.containsMouse ? Theme.c("#28E2774A") : Theme.c("#14FFFFFF")
                         border.width: 1
-                        border.color: backTermMa.containsMouse ? "#68E2774A" : "#22FFFFFF"
+                        border.color: backTermMa.containsMouse ? Theme.c("#68E2774A") : Theme.c("#22FFFFFF")
                         Text {
                             id: backTermLbl
                             anchors.centerIn: parent
@@ -653,7 +625,7 @@ Rectangle {
                             font.family: "Google Sans"
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: "#EFE6DC"
+                            color: Theme.c("#EFE6DC")
                         }
                         MouseArea {
                             id: backTermMa
@@ -671,9 +643,9 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 12
-                color: "#090706"
+                color: Theme.c("#090706")
                 border.width: 1
-                border.color: "#1BFFFFFF"
+                border.color: Theme.c("#1BFFFFFF")
                 clip: true
 
                 Flickable {
@@ -696,8 +668,8 @@ Rectangle {
                                 height: 24
                                 radius: 4
                                 color: {
-                                    if (modelData.kind === "add") return "#227DD18A";
-                                    if (modelData.kind === "del") return "#24E06C62";
+                                    if (modelData.kind === "add") return Theme.c("#227DD18A");
+                                    if (modelData.kind === "del") return Theme.c("#24E06C62");
                                     return "transparent";
                                 }
 
@@ -712,7 +684,7 @@ Rectangle {
                                         text: lineRow.modelData.num
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 11
-                                        color: "#6A6058"
+                                        color: Theme.c("#6A6058")
                                         horizontalAlignment: Text.AlignRight
                                     }
 
@@ -722,9 +694,9 @@ Rectangle {
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                         color: {
-                                            if (lineRow.modelData.kind === "add") return "#A8F0B4";
-                                            if (lineRow.modelData.kind === "del") return "#F4A49B";
-                                            return "#D8CEC4";
+                                            if (lineRow.modelData.kind === "add") return Theme.c("#A8F0B4");
+                                            if (lineRow.modelData.kind === "del") return Theme.c("#F4A49B");
+                                            return Theme.c("#D8CEC4");
                                         }
                                         elide: Text.ElideRight
                                     }
@@ -752,9 +724,9 @@ Rectangle {
         width: 200
         height: tabMenuCol.implicitHeight + 10
         radius: 10
-        color: "#161210"
+        color: Theme.c("#161210")
         border.width: 1
-        border.color: "#4CE2774A"
+        border.color: Theme.c("#4CE2774A")
         Column {
             id: tabMenuCol
             x: 5
@@ -774,7 +746,7 @@ Rectangle {
                     width: tabMenuCol.width
                     height: 28
                     radius: 6
-                    color: tmItem.modelData.on && tmMa.containsMouse ? "#22E2774A" : "transparent"
+                    color: tmItem.modelData.on && tmMa.containsMouse ? Theme.c("#22E2774A") : "transparent"
                     Text {
                         anchors.left: parent.left
                         anchors.leftMargin: 8
@@ -782,7 +754,7 @@ Rectangle {
                         text: tmItem.modelData.label
                         font.family: "Google Sans"
                         font.pixelSize: 12
-                        color: !tmItem.modelData.on ? "#5E554D" : (tmMa.containsMouse ? "#FAF4EC" : "#E6DCD2")
+                        color: !tmItem.modelData.on ? Theme.c("#5E554D") : (tmMa.containsMouse ? Theme.c("#FAF4EC") : Theme.c("#E6DCD2"))
                     }
                     Text {
                         anchors.right: parent.right
@@ -791,7 +763,7 @@ Rectangle {
                         text: tmItem.modelData.hint
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
-                        color: "#8E8379"
+                        color: Theme.c("#8E8379")
                     }
                     MouseArea {
                         id: tmMa
@@ -820,9 +792,9 @@ Rectangle {
         width: 280
         height: Math.min(folderCol.implicitHeight + 16, center.height - y - 12)
         radius: 12
-        color: "#161210"
+        color: Theme.c("#161210")
         border.width: 1
-        border.color: "#4CE2774A"
+        border.color: Theme.c("#4CE2774A")
         clip: true
 
         Flickable {
@@ -841,7 +813,7 @@ Rectangle {
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 9
                     font.letterSpacing: 0.6
-                    color: "#8E8379"
+                    color: Theme.c("#8E8379")
                 }
                 Repeater {
                     model: center.folderOptions
@@ -851,7 +823,7 @@ Rectangle {
                         width: folderCol.width
                         height: 30
                         radius: 7
-                        color: fOptMa.containsMouse ? "#22E2774A" : "transparent"
+                        color: fOptMa.containsMouse ? Theme.c("#22E2774A") : "transparent"
                         Text {
                             anchors.left: parent.left
                             anchors.right: parent.right
@@ -861,7 +833,7 @@ Rectangle {
                             text: (fOpt.modelData.fav ? "★  " : "") + fOpt.modelData.label
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
-                            color: fOptMa.containsMouse ? "#FAF4EC" : (fOpt.modelData.fav ? "#F2C79B" : "#D8CEC4")
+                            color: fOptMa.containsMouse ? Theme.c("#FAF4EC") : (fOpt.modelData.fav ? Theme.c("#F2C79B") : Theme.c("#D8CEC4"))
                             elide: Text.ElideMiddle
                         }
                         MouseArea {
@@ -873,12 +845,12 @@ Rectangle {
                         }
                     }
                 }
-                Rectangle { width: folderCol.width; height: 1; color: "#1BFFFFFF" }
+                Rectangle { width: folderCol.width; height: 1; color: Theme.c("#1BFFFFFF") }
                 Rectangle {
                     width: folderCol.width
                     height: 28
                     radius: 7
-                    color: manageMa.containsMouse ? "#16FFFFFF" : "transparent"
+                    color: manageMa.containsMouse ? Theme.c("#16FFFFFF") : "transparent"
                     Text {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
@@ -886,7 +858,7 @@ Rectangle {
                         text: "Manage favorites…"
                         font.family: "Google Sans"
                         font.pixelSize: 11
-                        color: manageMa.containsMouse ? "#FFAA7A" : "#9E9388"
+                        color: manageMa.containsMouse ? Theme.c("#FFAA7A") : Theme.c("#9E9388")
                     }
                     MouseArea {
                         id: manageMa

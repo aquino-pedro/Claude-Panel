@@ -7,7 +7,7 @@ Item {
     id: logo
 
     property real size: 48
-    property color color: "#E2774A"
+    property color color: Theme.c("#E2774A")
     property real glowOpacity: 0.0
     property real glowScale: 1.85
     property real iconScale: 1.0

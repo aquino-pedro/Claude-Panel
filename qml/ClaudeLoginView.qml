@@ -53,9 +53,9 @@ Item {
             width: parent.width
             height: cardCol.implicitHeight + 60
             radius: 22
-            color: "#15110F"
+            color: Theme.c("#15110F")
             border.width: 1
-            border.color: linkBar.hovered ? "#7AE2774A" : "#4CE2774A"
+            border.color: linkBar.hovered ? Theme.c("#7AE2774A") : Theme.c("#4CE2774A")
             Behavior on border.color { ColorAnimation { duration: 200 } }
 
             ColumnLayout {
@@ -74,7 +74,7 @@ Item {
                         ClaudeLogo {
                             anchors.verticalCenter: parent.verticalCenter
                             size: 20
-                            color: "#E2774A"
+                            color: Theme.c("#E2774A")
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -82,7 +82,7 @@ Item {
                             font.family: "Noto Serif"
                             font.pixelSize: 16
                             font.weight: Font.Medium
-                            color: "#F3EAE0"
+                            color: Theme.c("#F3EAE0")
                         }
                     }
 
@@ -92,9 +92,9 @@ Item {
                         Layout.preferredWidth: reqLbl.implicitWidth + 20
                         Layout.preferredHeight: 24
                         radius: 12
-                        color: "#22E2774A"
+                        color: Theme.c("#22E2774A")
                         border.width: 1
-                        border.color: "#4CE2774A"
+                        border.color: Theme.c("#4CE2774A")
                         Text {
                             id: reqLbl
                             anchors.centerIn: parent
@@ -102,7 +102,7 @@ Item {
                             font.family: "Google Sans"
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: "#EE946A"
+                            color: Theme.c("#EE946A")
                         }
                     }
                 }
@@ -117,7 +117,7 @@ Item {
                         font.family: "Noto Serif"
                         font.pixelSize: 40
                         font.weight: Font.Medium
-                        color: "#FAF4EC"
+                        color: Theme.c("#FAF4EC")
                     }
 
                     Text {
@@ -125,7 +125,7 @@ Item {
                         text: "Sign in to unlock Claude Code."
                         font.family: "Google Sans"
                         font.pixelSize: 14
-                        color: "#B2A599"
+                        color: Theme.c("#B2A599")
                         wrapMode: Text.WordWrap
                     }
                 }
@@ -145,7 +145,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
                     Layout.topMargin: 4
-                    color: "#1BFFFFFF"
+                    color: Theme.c("#1BFFFFFF")
                 }
 
                 Text {
@@ -153,7 +153,7 @@ Item {
                     text: view.waiting && view.loginUrl !== "" ? "●  Waiting for you to sign in in the browser…" : "○  Not signed in"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
-                    color: linkBar.openState ? "#EC9E78" : "#9C9084"
+                    color: linkBar.openState ? Theme.c("#EC9E78") : Theme.c("#9C9084")
                 }
             }
         }
@@ -169,10 +169,10 @@ Item {
         width: 26
         height: 26
         radius: 13
-        color: closeMa.containsMouse ? "#40E07A68" : "#18FFFFFF"
+        color: closeMa.containsMouse ? Theme.c("#40E07A68") : Theme.c("#18FFFFFF")
         border.width: 1
-        border.color: closeMa.containsMouse ? "#80E07A68" : "#22FFFFFF"
-        Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: "#F5ECE3" }
+        border.color: closeMa.containsMouse ? Theme.c("#80E07A68") : Theme.c("#22FFFFFF")
+        Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: Theme.c("#F5ECE3") }
         MouseArea {
             id: closeMa
             anchors.fill: parent

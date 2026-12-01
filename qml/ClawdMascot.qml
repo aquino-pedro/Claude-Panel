@@ -9,8 +9,8 @@ Item {
     id: clawd
 
     property real unit: 5
-    property color bodyColor: "#E2774A"
-    property color eyeColor: "#120F0D"
+    property color bodyColor: Theme.c("#E2774A")
+    property color eyeColor: Theme.c("#120F0D")
     property bool autoWave: true
     property int initialDelay: 180
     property bool typing: false
@@ -165,7 +165,7 @@ Item {
                 y: clawd.unit * 0.22
                 width: Math.max(1.5, clawd.unit * 0.34)
                 height: width
-                color: "#FFF3E6"
+                color: Theme.c("#FFF3E6")
             }
         }
 
@@ -188,7 +188,7 @@ Item {
                 y: clawd.unit * 0.22
                 width: Math.max(1.5, clawd.unit * 0.34)
                 height: width
-                color: "#FFF3E6"
+                color: Theme.c("#FFF3E6")
             }
         }
 
@@ -200,8 +200,8 @@ Item {
             anchors.fill: parent
 
             // Left & right temple arms
-            Rectangle { x: clawd.unit * 1.15; y: clawd.unit * 1.88; width: clawd.unit * 0.68; height: Math.max(1.5, clawd.unit * 0.40); color: "#1A1412" }
-            Rectangle { x: clawd.unit * 9.57; y: clawd.unit * 1.88; width: clawd.unit * 0.68; height: Math.max(1.5, clawd.unit * 0.40); color: "#1A1412" }
+            Rectangle { x: clawd.unit * 1.15; y: clawd.unit * 1.88; width: clawd.unit * 0.68; height: Math.max(1.5, clawd.unit * 0.40); color: Theme.c("#1A1412") }
+            Rectangle { x: clawd.unit * 9.57; y: clawd.unit * 1.88; width: clawd.unit * 0.68; height: Math.max(1.5, clawd.unit * 0.40); color: Theme.c("#1A1412") }
 
             // Center bridge with top bevel highlight
             Rectangle {
@@ -209,13 +209,13 @@ Item {
                 y: clawd.unit * 1.86
                 width: clawd.unit * 1.92
                 height: Math.max(1.5, clawd.unit * 0.42)
-                color: "#1A1412"
+                color: Theme.c("#1A1412")
                 Rectangle {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
                     height: Math.max(1, clawd.unit * 0.12)
-                    color: "#6B5649"
+                    color: Theme.c("#6B5649")
                 }
             }
 
@@ -226,9 +226,9 @@ Item {
                 width: clawd.unit * 3.08
                 height: clawd.unit * 2.28
                 radius: Math.max(1, clawd.unit * 0.22)
-                color: "#2C120E0C"
+                color: Theme.c("#2C120E0C")
                 border.width: Math.max(1.5, clawd.unit * 0.32)
-                border.color: "#1A1412"
+                border.color: Theme.c("#1A1412")
                 clip: true
 
                 Rectangle {
@@ -237,7 +237,7 @@ Item {
                     anchors.right: parent.right
                     anchors.margins: Math.max(1, clawd.unit * 0.18)
                     height: Math.max(1, clawd.unit * 0.12)
-                    color: "#558C7263"
+                    color: Theme.c("#558C7263")
                 }
                 Rectangle {
                     x: clawd.unit * 0.25
@@ -245,7 +245,7 @@ Item {
                     width: clawd.unit * 0.48
                     height: clawd.unit * 3.1
                     rotation: -28
-                    color: "#22FFF5EC"
+                    color: Theme.c("#22FFF5EC")
                 }
                 Rectangle {
                     visible: clawd.glintP > 0.01 && clawd.glintP < 0.99
@@ -254,7 +254,7 @@ Item {
                     width: clawd.unit * 0.72
                     height: clawd.unit * 3.4
                     rotation: -28
-                    color: "#6CFFF6EA"
+                    color: Theme.c("#6CFFF6EA")
                 }
             }
 
@@ -265,9 +265,9 @@ Item {
                 width: clawd.unit * 3.08
                 height: clawd.unit * 2.28
                 radius: Math.max(1, clawd.unit * 0.22)
-                color: "#2C120E0C"
+                color: Theme.c("#2C120E0C")
                 border.width: Math.max(1.5, clawd.unit * 0.32)
-                border.color: "#1A1412"
+                border.color: Theme.c("#1A1412")
                 clip: true
 
                 Rectangle {
@@ -276,7 +276,7 @@ Item {
                     anchors.right: parent.right
                     anchors.margins: Math.max(1, clawd.unit * 0.18)
                     height: Math.max(1, clawd.unit * 0.12)
-                    color: "#558C7263"
+                    color: Theme.c("#558C7263")
                 }
                 Rectangle {
                     x: clawd.unit * 0.25
@@ -284,7 +284,7 @@ Item {
                     width: clawd.unit * 0.48
                     height: clawd.unit * 3.1
                     rotation: -28
-                    color: "#22FFF5EC"
+                    color: Theme.c("#22FFF5EC")
                 }
                 Rectangle {
                     visible: clawd.glintP > 0.01 && clawd.glintP < 0.99
@@ -293,7 +293,7 @@ Item {
                     width: clawd.unit * 0.72
                     height: clawd.unit * 3.4
                     rotation: -28
-                    color: "#6CFFF6EA"
+                    color: Theme.c("#6CFFF6EA")
                 }
             }
         }
@@ -354,9 +354,9 @@ Item {
             width: clawd.unit * 6.8
             height: clawd.unit * 2.15
             radius: Math.max(1, clawd.unit * 0.35)
-            color: "#2C2521"
+            color: Theme.c("#2C2521")
             border.width: 1
-            border.color: "#57483F"
+            border.color: Theme.c("#57483F")
 
             // Subtle Claude orange emblem glowing on back of laptop lid
             Rectangle {
@@ -364,7 +364,7 @@ Item {
                 width: clawd.unit * 1.25
                 height: width
                 radius: width * 0.5
-                color: "#E2774A"
+                color: Theme.c("#E2774A")
                 opacity: 0.75 + 0.25 * clawd.wBounce
             }
         }
@@ -375,7 +375,7 @@ Item {
             y: clawd.unit * 4.85
             width: clawd.unit * 8.4
             height: clawd.unit * 0.35
-            color: "#3F352F"
+            color: Theme.c("#3F352F")
         }
 
         // Grounded foreground desk surface spanning front of Clawd
@@ -385,9 +385,9 @@ Item {
             width: clawd.unit * 13.0
             height: clawd.unit * 0.95
             radius: Math.max(1, clawd.unit * 0.25)
-            color: "#43362F"
+            color: Theme.c("#43362F")
             border.width: 1
-            border.color: "#5E4D43"
+            border.color: Theme.c("#5E4D43")
         }
     }
 

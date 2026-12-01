@@ -9,6 +9,7 @@ Item {
     property var args: []
     property string workDir: ""
     property string colorScheme: ""
+    property bool lightTheme: false
     property bool autoStart: false
     readonly property bool available: loader.status === Loader.Ready && loader.item !== null
     readonly property bool started: available && loader.item.started
@@ -42,6 +43,7 @@ Item {
             item.args = Qt.binding(() => root.args);
             item.workDir = Qt.binding(() => root.workDir);
             item.colorScheme = Qt.binding(() => root.colorScheme);
+            item.lightTheme = Qt.binding(() => root.lightTheme);
             item.finished.connect(() => { root.ended = true; root.finished(); });
             item.shortcut.connect(root.shortcut);
             item.focused.connect(root.focused);
@@ -56,9 +58,9 @@ Item {
         width: endCol.implicitWidth + 40
         height: endCol.implicitHeight + 28
         radius: 14
-        color: "#EE161210"
+        color: Theme.c("#EE161210")
         border.width: 1
-        border.color: "#4CE2774A"
+        border.color: Theme.c("#4CE2774A")
         Column {
             id: endCol
             anchors.centerIn: parent
@@ -69,16 +71,16 @@ Item {
                 font.family: "Google Sans"
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
-                color: "#FAF4EC"
+                color: Theme.c("#FAF4EC")
             }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: newLbl.implicitWidth + 28
                 height: 32
                 radius: 9
-                color: newMa.containsMouse ? "#3AE2774A" : "#22E2774A"
+                color: newMa.containsMouse ? Theme.c("#3AE2774A") : Theme.c("#22E2774A")
                 border.width: 1
-                border.color: "#80E2774A"
+                border.color: Theme.c("#80E2774A")
                 Text {
                     id: newLbl
                     anchors.centerIn: parent
@@ -86,7 +88,7 @@ Item {
                     font.family: "Google Sans"
                     font.pixelSize: 12
                     font.weight: Font.Medium
-                    color: "#FFD7BE"
+                    color: Theme.c("#FFD7BE")
                 }
                 MouseArea {
                     id: newMa
@@ -110,7 +112,7 @@ Item {
             font.family: "Google Sans"
             font.pixelSize: 15
             font.weight: Font.DemiBold
-            color: "#FAF4EC"
+            color: Theme.c("#FAF4EC")
             horizontalAlignment: Text.AlignHCenter
         }
         Text {
@@ -118,22 +120,22 @@ Item {
             text: "Install Qt6 qmltermwidget (see README), then reopen Claude:"
             font.family: "Google Sans"
             font.pixelSize: 12
-            color: "#A99E93"
+            color: Theme.c("#A99E93")
             horizontalAlignment: Text.AlignHCenter
         }
         Rectangle {
             width: parent.width
             height: 34
             radius: 9
-            color: "#161210"
+            color: Theme.c("#161210")
             border.width: 1
-            border.color: "#4CE2774A"
+            border.color: Theme.c("#4CE2774A")
             Text {
                 anchors.centerIn: parent
                 text: "Arch: pacman -S qmltermwidget  ·  Fedora: build Qt6 qmltermwidget"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 11
-                color: "#F2A87C"
+                color: Theme.c("#F2A87C")
             }
         }
     }

@@ -21,6 +21,8 @@ SYNC_EVENTS=(Stop StopFailure Notification SessionEnd)
     for e in "${EVENTS[@]}"; do printf '"%s":[{"hooks":[%s]}],' "$e" "$HOOK"; done
     for e in "${SYNC_EVENTS[@]}"; do printf '"%s":[{"hooks":[%s]}],' "$e" "$SYNC"; done
     printf '"PostToolUse":[{"matcher":"Edit|Write|MultiEdit|NotebookEdit|TodoWrite|TaskUpdate","hooks":[%s]}]},' "$HOOK"
+    # the panel's theme for this session (light/dark): Claude's own colors match the terminal's background
+    case "${CLAUDE_PANEL_THEME:-}" in light|dark) printf '"theme":"%s",' "$CLAUDE_PANEL_THEME" ;; esac
     printf '"statusLine":{"type":"command","command":"%s status"}}\n' "$BRIDGE"
 } > "$RUN/settings.json.tmp" && mv "$RUN/settings.json.tmp" "$RUN/settings.json"
 

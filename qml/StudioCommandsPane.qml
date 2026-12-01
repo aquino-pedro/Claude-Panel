@@ -30,9 +30,9 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: 32
         radius: 9
-        color: "#0F0C0B"
+        color: Theme.c("#0F0C0B")
         border.width: 1
-        border.color: searchInput.activeFocus ? "#68E2774A" : "#22FFFFFF"
+        border.color: searchInput.activeFocus ? Theme.c("#68E2774A") : Theme.c("#22FFFFFF")
 
         RowLayout {
             anchors.fill: parent
@@ -43,7 +43,7 @@ ColumnLayout {
             Text {
                 text: "⌕"
                 font.pixelSize: 13
-                color: "#8E8379"
+                color: Theme.c("#8E8379")
             }
 
             TextInput {
@@ -53,7 +53,7 @@ ColumnLayout {
                 onTextChanged: pane.store.commandFilter = text
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 11
-                color: "#FAF4EC"
+                color: Theme.c("#FAF4EC")
                 clip: true
 
                 Text {
@@ -61,7 +61,7 @@ ColumnLayout {
                     visible: searchInput.text === ""
                     text: "Filter /commands..."
                     font: searchInput.font
-                    color: "#6E645C"
+                    color: Theme.c("#6E645C")
                 }
             }
 
@@ -70,8 +70,8 @@ ColumnLayout {
                 Layout.preferredWidth: 16
                 Layout.preferredHeight: 16
                 radius: 8
-                color: "#22FFFFFF"
-                Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 9; color: "#DED3C8" }
+                color: Theme.c("#22FFFFFF")
+                Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 9; color: Theme.c("#DED3C8") }
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -91,7 +91,7 @@ ColumnLayout {
             font.pixelSize: 10
             font.weight: Font.Medium
             font.letterSpacing: 0.6
-            color: "#EB9B73"
+            color: Theme.c("#EB9B73")
         }
         Item { Layout.fillWidth: true }
         Text {
@@ -99,7 +99,7 @@ ColumnLayout {
             text: "Hold ★ to reorder"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 9
-            color: "#7E7268"
+            color: Theme.c("#7E7268")
         }
     }
 
@@ -157,12 +157,12 @@ ColumnLayout {
 
                         radius: 9
                         color: isDragging
-                            ? "#34E2774A"
-                            : (stRowMa.containsMouse ? "#24E2774A" : "#18E2774A")
+                            ? Theme.c("#34E2774A")
+                            : (stRowMa.containsMouse ? Theme.c("#24E2774A") : Theme.c("#18E2774A"))
                         border.width: 1
                         border.color: isDragging
-                            ? "#BAE2774A"
-                            : (stRowMa.containsMouse ? "#72E2774A" : "#40E2774A")
+                            ? Theme.c("#BAE2774A")
+                            : (stRowMa.containsMouse ? Theme.c("#72E2774A") : Theme.c("#40E2774A"))
 
                         Timer {
                             id: holdTimer
@@ -238,7 +238,7 @@ ColumnLayout {
                                 text: "⋮⋮"
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 10
-                                color: stRow.isDragging ? "#FFCAA7" : "#7D6A5C"
+                                color: stRow.isDragging ? Theme.c("#FFCAA7") : Theme.c("#7D6A5C")
                             }
 
                             Column {
@@ -251,13 +251,13 @@ ColumnLayout {
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 11
                                         font.weight: Font.DemiBold
-                                        color: "#FFEBD9"
+                                        color: Theme.c("#FFEBD9")
                                     }
                                     Text {
                                         text: stRow.modelData.cat
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 9
-                                        color: "#B49B8A"
+                                        color: Theme.c("#B49B8A")
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                 }
@@ -267,7 +267,7 @@ ColumnLayout {
                                     text: stRow.modelData.desc
                                     font.family: "Google Sans"
                                     font.pixelSize: 11
-                                    color: "#B9A598"
+                                    color: Theme.c("#B9A598")
                                     elide: Text.ElideRight
                                 }
                             }
@@ -276,12 +276,12 @@ ColumnLayout {
                                 Layout.preferredWidth: 22
                                 Layout.preferredHeight: 22
                                 radius: 6
-                                color: unstarMa.containsMouse ? "#28FFFFFF" : "transparent"
+                                color: unstarMa.containsMouse ? Theme.c("#28FFFFFF") : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     text: "★"
                                     font.pixelSize: 12
-                                    color: "#E2774A"
+                                    color: Theme.c("#E2774A")
                                 }
                                 MouseArea {
                                     id: unstarMa
@@ -301,7 +301,7 @@ ColumnLayout {
                 visible: pane.starredRows.length > 0 && pane.unstarredRows.length > 0
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: "#2BE2774A"
+                color: Theme.c("#2BE2774A")
             }
 
             // Unstarred commands below
@@ -318,9 +318,9 @@ ColumnLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: pane.rowH
                         radius: 9
-                        color: unRowMa.containsMouse ? "#17FFFFFF" : "#0DFFFFFF"
+                        color: unRowMa.containsMouse ? Theme.c("#17FFFFFF") : Theme.c("#0DFFFFFF")
                         border.width: 1
-                        border.color: unRowMa.containsMouse ? "#30FFFFFF" : "transparent"
+                        border.color: unRowMa.containsMouse ? Theme.c("#30FFFFFF") : "transparent"
 
                         MouseArea {
                             id: unRowMa
@@ -346,13 +346,13 @@ ColumnLayout {
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 11
                                         font.weight: Font.DemiBold
-                                        color: "#F2E8DE"
+                                        color: Theme.c("#F2E8DE")
                                     }
                                     Text {
                                         text: unRow.modelData.cat
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 9
-                                        color: "#8E8379"
+                                        color: Theme.c("#8E8379")
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                 }
@@ -362,7 +362,7 @@ ColumnLayout {
                                     text: unRow.modelData.desc
                                     font.family: "Google Sans"
                                     font.pixelSize: 11
-                                    color: "#9C9084"
+                                    color: Theme.c("#9C9084")
                                     elide: Text.ElideRight
                                 }
                             }
@@ -371,12 +371,12 @@ ColumnLayout {
                                 Layout.preferredWidth: 22
                                 Layout.preferredHeight: 22
                                 radius: 6
-                                color: starMa.containsMouse ? "#24FFFFFF" : "transparent"
+                                color: starMa.containsMouse ? Theme.c("#24FFFFFF") : "transparent"
                                 Text {
                                     anchors.centerIn: parent
                                     text: "☆"
                                     font.pixelSize: 12
-                                    color: starMa.containsMouse ? "#E2774A" : "#6A6058"
+                                    color: starMa.containsMouse ? Theme.c("#E2774A") : Theme.c("#6A6058")
                                 }
                                 MouseArea {
                                     id: starMa

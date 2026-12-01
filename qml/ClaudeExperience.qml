@@ -34,6 +34,12 @@ Item {
 
     function stopAllSessions() { studioView.stopAll(); }
     function markSeen() { studioView.markSeen(); }
+    // the power button: like `claude-panel stop` (every session ends, the bar shows "off", the daemon exits)
+    function quitPanel() {
+        stopAllSessions();
+        clearBar();
+        Qt.quit();
+    }
     readonly property var terminal: studioView.terminal
     onWantsKeyboardChanged: if (wantsKeyboard && studioView.terminal) Qt.callLater(() => studioView.terminal.focusTerminal())
 
@@ -74,7 +80,7 @@ Item {
     // ---------- Waybar module (scripts/waybar.sh prints this file; signal RTMIN+12 makes Waybar read it now) ----------
     // the bar sums up every tab: attention > working > done > idle; the tooltip has a line per tab
     // (a tab's "done" lasts until it is visited, the panel is toggled while it is active, or it gets a new prompt)
-    onFoldedChanged: markSeen()
+    onFoldedChanged: { markSeen(); studioView.closeMenus(); }
     function phaseOf(list, phase) { return list.some(s => s.phase === phase); }
     readonly property string barState: !loggedIn ? "idle"
         : phaseOf(sessions, "attention") ? "attention" : phaseOf(sessions, "working") ? "working"
@@ -319,9 +325,9 @@ Item {
                     id: cardFill
                     anchors.fill: parent
                     radius: 22
-                    color: "#0A0807"
+                    color: Theme.c("#0A0807")
                     border.width: 1
-                    border.color: "#4CE2774A"
+                    border.color: Theme.c("#4CE2774A")
                 }
 
                 WelcomeBackdrop {
@@ -385,6 +391,7 @@ Item {
                         cursorActive: stage.loggedIn && stage.inStudio && !stage.folded && stage.exitP < 0.5
                         onFoldRequested: stage.startFold()
                         onCloseRequested: exitFlow.start()
+                        onStopPanelRequested: stage.quitPanel()
                     }
 
                     ClaudeLoginView {
@@ -420,7 +427,7 @@ Item {
                 property real reveal: stage.boxP
                 property real amp: 24
                 property real radius: 22
-                property color crest: "#E47849"
+                property color crest: Theme.c("#E47849")
                 fragmentShader: stage.shaderUrl
             }
         }

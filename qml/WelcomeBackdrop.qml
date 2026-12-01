@@ -21,9 +21,9 @@ Item {
         bottomRightRadius: bg.cardRadius
         topRightRadius: bg.topRightRadius
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#120E0C" }
-            GradientStop { position: 0.48; color: "#0B0908" }
-            GradientStop { position: 1.0; color: "#060505" }
+            GradientStop { position: 0.0; color: Theme.c("#120E0C") }
+            GradientStop { position: 0.48; color: Theme.c("#0B0908") }
+            GradientStop { position: 1.0; color: Theme.c("#060505") }
         }
     }
 
@@ -86,25 +86,25 @@ Item {
         opacity: bg.horizonGlow * 0.85
         visible: opacity > 0.005
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#00E47849" }
-            GradientStop { position: 0.55; color: "#1CE47849" }
-            GradientStop { position: 1.0; color: "#3CFF9860" }
+            GradientStop { position: 0.0; color: Theme.c("#00E47849") }
+            GradientStop { position: 0.55; color: Theme.c("#1CE47849") }
+            GradientStop { position: 1.0; color: Theme.c("#3CFF9860") }
         }
     }
 
     // Calm floating warm ember motes (subtle depth without visual noise)
     Repeater {
         model: [
-            { xf: 0.14, yf: 0.80, sz: 2.5, dur: 16000, del: 0,    op: 0.30, col: "#E47849" },
-            { xf: 0.22, yf: 0.66, sz: 2.0, dur: 18500, del: 1100, op: 0.22, col: "#FFE5CE" },
-            { xf: 0.31, yf: 0.88, sz: 3.0, dur: 17000, del: 2200, op: 0.28, col: "#FF9860" },
-            { xf: 0.42, yf: 0.74, sz: 2.0, dur: 19500, del: 700,  op: 0.20, col: "#FFE5CE" },
-            { xf: 0.52, yf: 0.86, sz: 2.5, dur: 15500, del: 2900, op: 0.26, col: "#E47849" },
-            { xf: 0.63, yf: 0.70, sz: 2.0, dur: 18000, del: 1600, op: 0.22, col: "#FF9860" },
-            { xf: 0.74, yf: 0.84, sz: 3.0, dur: 17500, del: 400,  op: 0.28, col: "#E47849" },
-            { xf: 0.85, yf: 0.74, sz: 2.0, dur: 16500, del: 2500, op: 0.21, col: "#FFE5CE" },
-            { xf: 0.19, yf: 0.38, sz: 2.0, dur: 20000, del: 3300, op: 0.16, col: "#FFE5CE" },
-            { xf: 0.79, yf: 0.36, sz: 2.0, dur: 17000, del: 900,  op: 0.18, col: "#FF9860" }
+            { xf: 0.14, yf: 0.80, sz: 2.5, dur: 16000, del: 0,    op: 0.30, col: Theme.c("#E47849") },
+            { xf: 0.22, yf: 0.66, sz: 2.0, dur: 18500, del: 1100, op: 0.22, col: Theme.c("#FFE5CE") },
+            { xf: 0.31, yf: 0.88, sz: 3.0, dur: 17000, del: 2200, op: 0.28, col: Theme.c("#FF9860") },
+            { xf: 0.42, yf: 0.74, sz: 2.0, dur: 19500, del: 700,  op: 0.20, col: Theme.c("#FFE5CE") },
+            { xf: 0.52, yf: 0.86, sz: 2.5, dur: 15500, del: 2900, op: 0.26, col: Theme.c("#E47849") },
+            { xf: 0.63, yf: 0.70, sz: 2.0, dur: 18000, del: 1600, op: 0.22, col: Theme.c("#FF9860") },
+            { xf: 0.74, yf: 0.84, sz: 3.0, dur: 17500, del: 400,  op: 0.28, col: Theme.c("#E47849") },
+            { xf: 0.85, yf: 0.74, sz: 2.0, dur: 16500, del: 2500, op: 0.21, col: Theme.c("#FFE5CE") },
+            { xf: 0.19, yf: 0.38, sz: 2.0, dur: 20000, del: 3300, op: 0.16, col: Theme.c("#FFE5CE") },
+            { xf: 0.79, yf: 0.36, sz: 2.0, dur: 17000, del: 900,  op: 0.18, col: Theme.c("#FF9860") }
         ]
         delegate: Rectangle {
             required property var modelData
@@ -142,6 +142,6 @@ Item {
         topRightRadius: Math.max(0, bg.topRightRadius - 1)
         color: "transparent"
         border.width: 1
-        border.color: "#1AFFFFFF"
+        border.color: Theme.c("#1AFFFFFF")
     }
 }

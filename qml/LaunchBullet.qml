@@ -12,8 +12,8 @@ Item {
     property real holeR: 25
     property real progress: 0
     property real burst: 0
-    property color coreColor: "#FFF5EA"
-    property color accentColor: "#E47849"
+    property color coreColor: Theme.c("#FFF5EA")
+    property color accentColor: Theme.c("#E47849")
 
     readonly property real dx: toX - fromX
     readonly property real dy: toY - fromY
@@ -65,10 +65,10 @@ Item {
             radius: height * 0.5
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#00E47849" }
-                GradientStop { position: 0.45; color: "#55E47849" }
-                GradientStop { position: 0.88; color: "#CCFF965E" }
-                GradientStop { position: 1.0; color: "#EEFFF4E8" }
+                GradientStop { position: 0.0; color: Theme.c("#00E47849") }
+                GradientStop { position: 0.45; color: Theme.c("#55E47849") }
+                GradientStop { position: 0.88; color: Theme.c("#CCFF965E") }
+                GradientStop { position: 1.0; color: Theme.c("#EEFFF4E8") }
             }
         }
 
@@ -81,9 +81,9 @@ Item {
             radius: height * 0.5
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#00FF965E" }
-                GradientStop { position: 0.55; color: "#DDF08A55" }
-                GradientStop { position: 1.0; color: "#FFFFFAF2" }
+                GradientStop { position: 0.0; color: Theme.c("#00FF965E") }
+                GradientStop { position: 0.55; color: Theme.c("#DDF08A55") }
+                GradientStop { position: 1.0; color: Theme.c("#FFFFFAF2") }
             }
         }
 
@@ -133,6 +133,6 @@ Item {
         y: bullet.toY - height * 0.5
         color: "transparent"
         border.width: Math.max(0.8, 2.2 * (1 - bullet.burst))
-        border.color: Qt.alpha("#FF9C66", 0.72 * (1 - bullet.burst))
+        border.color: Qt.alpha(Theme.c("#FF9C66"), 0.72 * (1 - bullet.burst))
     }
 }

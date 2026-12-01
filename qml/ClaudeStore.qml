@@ -247,10 +247,31 @@ Item {
     property real nowMs: Date.now()          // ticks each minute so a limit past its reset time drops to 0
     Timer { interval: 60000; repeat: true; running: store.active; onTriggered: store.nowMs = Date.now() }
     readonly property string limitsPath: home + "/.cache/claude-panel/rate-limits.json"
+    // Every tab re-reads its own status every 2 s, and a tab that answered an hour ago still holds that hour's
+    // numbers: taking whichever came last made the bar flip between tabs. So values only move forward:
+    // per limit, the later window (resets_at) wins, and within one window the higher use (it only grows).
     function takeLimits(rl, write) {
-        if (!rl || typeof rl !== "object" || JSON.stringify(rl) === JSON.stringify(rateLimits)) return;
-        rateLimits = rl;
-        if (write) limitsFile.setText(JSON.stringify(rl) + "\n");
+        if (!rl || typeof rl !== "object") return;
+        const merged = mergeLimits(rateLimits, rl);
+        if (JSON.stringify(merged) === JSON.stringify(rateLimits)) return;
+        rateLimits = merged;
+        if (write) limitsFile.setText(JSON.stringify(merged) + "\n");
+    }
+    function resetMs(r) {
+        if (r === null || r === undefined || r === "") return 0;
+        return typeof r === "number" ? (r < 1e12 ? r * 1000 : r) : (Date.parse(r) || 0);
+    }
+    function mergeLimits(a, b) {
+        if (!a || typeof a !== "object") return b;
+        const out = Object.assign({}, a);
+        for (const k of Object.keys(b)) {
+            const x = a[k], y = b[k];
+            if (!x || typeof x !== "object" || Array.isArray(y) || !y || typeof y !== "object") { out[k] = y; continue; }
+            const rx = resetMs(x.resets_at), ry = resetMs(y.resets_at);
+            if (rx !== ry) out[k] = ry > rx ? y : x;
+            else out[k] = (Number(y.used_percentage) || 0) > (Number(x.used_percentage) || 0) ? y : x;
+        }
+        return out;
     }
     FileView {
         id: limitsFile
