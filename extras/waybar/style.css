@@ -1,0 +1,36 @@
+/* Claude Panel module: Clawd drawn as SVG, one drawing per state; the module's text is a single space.
+   GTK CSS needs absolute paths: replace /home/YOU with your home folder.
+   Use assets/waybar/*.svg (fixed colors), or the matugen-made copies in ~/.cache/claude-panel/waybar
+   (see extras/matugen). In the states use background-color only: "background:" would erase the drawing.
+   @highlight and @urgent come from a matugen colors.css; replace them with colors if you have none. */
+#custom-claude {
+  padding: 2px 8px;
+  min-width: 18px;
+  border-radius: 8px;
+  background-image: url("/home/YOU/.local/share/claude-panel/assets/waybar/clawd.svg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 18px 11px;
+}
+#custom-claude.off { background-image: url("/home/YOU/.local/share/claude-panel/assets/waybar/clawd-off.svg"); }
+#custom-claude.open { box-shadow: inset 0 -2px @highlight; }
+#custom-claude.working {
+  background-color: alpha(@highlight, 0.25);
+  box-shadow: inset 0 -2px @highlight;
+  animation: claude-walk 0.9s steps(1) infinite, claude-pulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes claude-walk {
+  0%  { background-image: url("/home/YOU/.local/share/claude-panel/assets/waybar/clawd.svg"); }
+  50% { background-image: url("/home/YOU/.local/share/claude-panel/assets/waybar/clawd-step.svg"); }
+}
+@keyframes claude-pulse { to { background-color: alpha(@highlight, 0.08); } }
+#custom-claude.done {
+  background-image: url("/home/YOU/.local/share/claude-panel/assets/waybar/clawd-done.svg");
+  box-shadow: inset 0 -2px #a6e3a1;
+}
+#custom-claude.attention {
+  background-image: url("/home/YOU/.local/share/claude-panel/assets/waybar/clawd-alert.svg");
+  background-color: @urgent;
+  animation: claude-blink 1s ease-in-out infinite alternate;
+}
+@keyframes claude-blink { to { background-color: alpha(@urgent, 0.35); } }

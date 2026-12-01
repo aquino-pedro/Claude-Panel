@@ -1,0 +1,10 @@
+// Add "custom/claude" to one of your "modules-left/center/right" lists, then this module definition.
+// The panel signals RTMIN+12 on every change; the interval only covers a lost signal.
+"custom/claude": {
+    "exec": "~/.local/share/claude-panel/scripts/waybar.sh",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 12,
+    "format": " ",
+    "on-click": "~/.local/share/claude-panel/bin/claude-panel toggle"
+}

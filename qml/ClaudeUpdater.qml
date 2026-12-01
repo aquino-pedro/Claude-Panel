@@ -11,7 +11,7 @@ Item {
     id: root
     visible: false
 
-    readonly property string repo: "lukpednoi/Claude-Panel"
+    readonly property string repo: "aquino-pedro/Claude-Panel"
     readonly property string rawVersionUrl: Quickshell.env("CLAUDE_PANEL_UPDATE_URL")
         || ("https://raw.githubusercontent.com/" + repo + "/main/version.txt")
     readonly property string repoRoot: {

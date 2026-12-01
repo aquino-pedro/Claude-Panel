@@ -1,186 +1,159 @@
 # Claude Panel
 
-A standalone Wayland overlay panel for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) extracted from [Anserin](https://github.com/lukpednoi/Anserin).
+A Wayland overlay panel for [Claude Code](https://docs.anthropic.com/en/docs/claude-code): real `claude` sessions in tabs and split columns, a sessions sidebar with groups, plan usage at a glance, light/dark themes that can follow your wallpaper, and a Waybar icon that shows what Claude is doing.
 
-It wraps a real `claude` CLI session inside an animated layer-shell overlay with a GPU liquid-wave reveal shader, a collapsible corner dome with the waving Clawd mascot, a side Studio rail (live edited files/diffs, slash commands, recent sessions, model/effort switcher, context & plan usage), and optional PipeWire sound effects.
+This is a fork of [lukpednoi/Claude-Panel](https://github.com/lukpednoi/Claude-Panel) (see [What this fork changes](#what-this-fork-changes)).
 
-## Features
+![Claude Panel: sessions sidebar, three open tabs and plan usage](docs/screenshots/main-dark.png)
 
-- **Launch streak & liquid-wave GPU shader** (`claude_box_wipe.frag.qsb`) sweeping in from the bottom-left corner
-- **Foldable corner dome** — press your toggle keybind to tuck the active session into the corner while Claude keeps working (Clawd animates while typing or waiting for attention)
-- **Real Claude Code terminal** embedded via `qmltermwidget`, paired with a lightweight Python hook/status bridge (`scripts/bridge.py`) without modifying your `~/.claude/settings.json`
-- **Studio rail** — live edited files & diffs, pinned/searchable slash commands, recent session resume, model & effort selector, context meter, and task checklist
-- **Auto update check** — checks GitHub every 6 hours, notifies once per new version, and updates in place from Settings → Updates or via `claude-panel update`
-- **Optional UI sound effects** via `pw-play` (silently skipped if unavailable or muted)
+<sub>Screenshots use made-up sessions.</sub>
 
-## Compatibility
+## Highlights
 
-### Linux Distributions
-Works on any Linux distribution (Fedora, Arch, Ubuntu/Debian, NixOS, openSUSE, etc.) with Qt 6, Quickshell, Python 3, and Claude Code CLI.
+- **Tabs and split columns** — open as many Claude sessions as you like, side by side in VS Code-style editor groups. Every tab is a real `claude` running in its own terminal.
+- **Sessions sidebar** — every conversation of every folder, your open tabs on top, your own groups (rename, reorder, right-click to move sessions), one click to resume.
+- **Usage at a glance** — the 5-hour session and weekly limits, context window and Claude's task checklist for the active tab.
+- **Waybar icon** — Clawd tells you whether Claude is working, waiting for you, or done, across all tabs.
+- **Themes** — dark, light, and an option to follow your wallpaper's colors through [matugen](https://github.com/InioX/matugen). Claude's own screen switches theme too.
+- **Starts empty** — no `claude` process runs until you open a session.
 
-### Window Managers / Compositors
-Claude Panel uses `wlr-layer-shell` (`PanelWindow`) for its floating overlay, click-through input mask, and corner dome:
+| Split columns | Light theme |
+|---|---|
+| ![Two editor groups side by side](docs/screenshots/split.png) | ![The panel in the light theme](docs/screenshots/light.png) |
 
-| Compositor | Support |
-| --- | --- |
-| **Hyprland** | Full support (including multi-monitor focused screen detection) |
-| **Niri** | Full support (including focused output detection) |
-| **Sway** | Full support (including focused output detection) |
-| **River / Wayfire / Labwc / KDE Plasma Wayland** | Supported (`wlr-layer-shell`) |
-| **GNOME Wayland / X11 WMs (i3, bspwm, etc.)** | Not supported (no `wlr-layer-shell`) |
+| Session groups | Waybar module states |
+|---|---|
+| ![Right-click menu on a session: add to group](docs/screenshots/context-menu.png) | ![Clawd icon: panel closed, idle, open, working, done, needs you](docs/screenshots/waybar-states.png) |
 
 ## Requirements
 
-- [`quickshell`](https://quickshell.outfoxxed.me/) (Qt 6 + QtQuick + QtQuick.Shapes + QtQuick.Layouts)
-- [`claude`](https://docs.anthropic.com/en/docs/claude-code) (Claude Code CLI, signed in or sign in from the panel)
-- `python3` (for session hooks, status line, diffs, and session list)
-- `qmltermwidget` (Qt 6 build — required for the embedded terminal; if missing, the animations and panel still open and show install instructions)
-- `pipewire-utils` (`pw-play`, optional — for UI sound effects)
-- Fonts (optional, falls back gracefully): `JetBrainsMono Nerd Font`, `Google Sans`, `Noto Serif`
+- [`quickshell`](https://quickshell.outfoxxed.me/) (Qt 6) on a compositor with `wlr-layer-shell` (Hyprland, Niri, Sway, River, Wayfire, Labwc, KDE Plasma Wayland; not GNOME)
+- [`claude`](https://docs.anthropic.com/en/docs/claude-code), signed in (or sign in from the panel)
+- `qmltermwidget` (Qt 6 build) for the terminals
+- `python3`
+- Optional: `waybar` (status icon), `matugen` (wallpaper colors), `pipewire-utils` (`pw-play`, sound effects), `notify-send`
+- Fonts (optional, fall back gracefully): JetBrainsMono Nerd Font, Google Sans
 
-### Fedora (Hyprland)
-
-```bash
-# 1. Install Quickshell (via COPR) and Qt 6 / Python / PipeWire dependencies
-sudo dnf copr enable errornointernet/quickshell
-sudo dnf install quickshell qt6-qtdeclarative qt6-qt5compat python3 pipewire-utils
-
-# 2. Install Claude Code CLI
-npm install -g @anthropic-ai/claude-code
-```
-
-If `qmltermwidget` (Qt 6) is not packaged in your Fedora repos, build the Qt 6 fork from source:
-
-```bash
-sudo dnf install cmake gcc-c++ qt6-qtbase-devel qt6-qtdeclarative-devel git
-git clone https://github.com/sddm/qmltermwidget.git /tmp/qmltermwidget
-# Or any Qt6-compatible qmltermwidget fork (e.g. https://github.com/Swordfish90/qmltermwidget / qt6 branch)
-```
-
-> Make sure the `QMLTermWidget` QML plugin installs into Qt 6's QML import path (typically `/usr/lib64/qt6/qml/QMLTermWidget` on Fedora) or export `QML2_IMPORT_PATH` to include it.
-
-### Arch Linux
+Arch:
 
 ```bash
 sudo pacman -S quickshell qmltermwidget python pipewire
-# Plus Claude Code CLI (AUR or npm)
 ```
+
+Fedora: install `quickshell` from the `errornointernet/quickshell` COPR and build a Qt 6 `qmltermwidget` (see the upstream README).
 
 ## Install
 
 ```bash
-git clone https://github.com/lukpednoi/Claude-Panel.git ~/.local/share/claude-panel
-chmod +x ~/.local/share/claude-panel/bin/claude-panel \
-         ~/.local/share/claude-panel/scripts/launch.sh \
-         ~/.local/share/claude-panel/scripts/bridge.py
-```
-
-Optional symlink into `~/.local/bin`:
-
-```bash
-mkdir -p ~/.local/bin
+git clone https://github.com/aquino-pedro/Claude-Panel.git ~/.local/share/claude-panel
+chmod +x ~/.local/share/claude-panel/bin/claude-panel ~/.local/share/claude-panel/scripts/*.sh ~/.local/share/claude-panel/scripts/bridge.py
 ln -sf ~/.local/share/claude-panel/bin/claude-panel ~/.local/bin/claude-panel
 ```
 
-## Usage
-
 ```bash
-# Toggle open / fold into corner dome (auto-starts daemon on first run)
-claude-panel
-
-# Explicit subcommands
-claude-panel toggle [--cwd /path/to/project] [--screen DP-1]
-claude-panel open [--cwd /path/to/project]
-claude-panel close
-claude-panel daemon     # Start idle background daemon (good for autostart)
-claude-panel restart    # Restart the background daemon
-claude-panel stop       # Stop the background daemon
-claude-panel status
-claude-panel update     # Update Claude Panel from GitHub (alias: -up)
-claude-panel version    # Show installed version (alias: -V)
+claude-panel            # open, hide, or bring the panel to the focused monitor
+claude-panel daemon     # start it hidden (for autostart)
+claude-panel stop       # end every session and quit
+claude-panel update     # pull the latest version
 ```
 
-Or run directly with Quickshell:
-
-```bash
-quickshell -p ~/.local/share/claude-panel/qml/shell.qml
-```
-
-## Updating
-
-Claude Panel checks GitHub automatically 1 minute after startup and then every **6 hours** (notifying once per new version via `notify-send`, if installed).
-
-You can update in two ways:
-- **Inside the panel:** Open **Settings (`⚙`)** in the left rail → **Updates** → click **Update** (pulls in the background without opening a terminal), then **Restart panel** when ready.
-- **From your terminal:**
-
-```bash
-claude-panel update
-# or
-claude-panel -up
-```
-
-Your preferences (`~/.local/state/claude-panel/prefs.json`) and audio config (`~/.config/claude-panel/config.json`) are never touched.
-
-## Compositor Keybinds
-
-### Hyprland (`~/.config/hypr/hyprland.conf`)
+Bind `claude-panel toggle` to a key in your compositor, for example Hyprland:
 
 ```ini
-# Optional: start idle daemon on login so the first toggle is instant
-exec-once = ~/.local/share/claude-panel/bin/claude-panel daemon
-
-# Toggle Claude Panel (open -> fold to corner dome -> unfold)
-bind = SUPER, C, exec, ~/.local/share/claude-panel/bin/claude-panel toggle
+bind = SUPER SHIFT, C, exec, ~/.local/share/claude-panel/bin/claude-panel toggle
 ```
 
-### Niri (`~/.config/niri/config.kdl`)
+The panel opens on the monitor that has the focus and below your bar.
 
-```kdl
-spawn-at-startup "~/.local/share/claude-panel/bin/claude-panel" "daemon"
+## Waybar module
 
-binds {
-    Mod+C { spawn "~/.local/share/claude-panel/bin/claude-panel" "toggle"; }
-}
-```
+Add the module from [`extras/waybar/config.jsonc`](extras/waybar/config.jsonc) to your Waybar config and the rules from [`extras/waybar/style.css`](extras/waybar/style.css) to your `style.css` (replace `/home/YOU`). Clicking it opens or hides the panel.
 
-### Sway (`~/.config/sway/config`)
+| State | Meaning |
+|---|---|
+| gray | the panel is closed (click to open) |
+| idle | no tab is busy |
+| underline | the panel is open |
+| walking, pulsing background | Claude is working in some tab |
+| green | a tab finished and you have not looked at it yet |
+| blinking red | Claude is waiting for you (permission or question) |
 
-```ini
-exec ~/.local/share/claude-panel/bin/claude-panel daemon
-bindsym $mod+c exec ~/.local/share/claude-panel/bin/claude-panel toggle
-```
+The tooltip lists every tab and what it is doing.
+
+## Themes and matugen
+
+**Settings › Appearance** has **Dark / Light** and **Follow wallpaper colors (matugen)**. With matugen on, the panel uses the light or dark palette of your wallpaper and updates live when it changes.
+
+To enable it, copy the templates in [`extras/matugen`](extras/matugen) to `~/.config/matugen/templates/` and append [`extras/matugen/config.toml`](extras/matugen/config.toml) to your matugen config. The same templates recolor the Waybar icon (point the CSS at `~/.cache/claude-panel/waybar/`).
+
+Each tab starts Claude in the panel's theme through its own `--settings`, so your other terminals keep theirs. Claude reads its theme only at start: when you switch between light and dark, idle tabs reopen in the new theme with `--resume` (busy ones once they finish). Only a draft you have not sent is lost.
+
+## Using it
+
+**Sessions sidebar**
+- **Open** lists your tabs, each with its group and state. Then your groups, then **Ungrouped**.
+- Right-click a session: resume, new group from it, add to a group, remove from its group. Right-click a group: new session in it, rename, move, delete.
+- **Settings › Session groups**: manage groups, or **Import from VS Code** (read-only copy of the Claude Code extension's groups).
+- **Settings › Favorite folders**: shown first in the **+** menu.
+- **↻** in the sidebar header: the 5 sessions with the latest activity.
+
+**Tabs and columns**
+- **+** opens a session in a folder you pick; drag a tab to reorder it or move it to another column.
+- Right-click a tab: **Split right**, **Join groups**, close tab / others / all.
+- Middle click closes a tab.
+
+**Bottom of the activity bar**: Settings, and **⏻** to stop the panel (asks first when tabs are open).
+
+### Keys
+
+| Key | Action |
+|---|---|
+| `Ctrl+T` | new session in your home folder |
+| `Ctrl+W` | close the tab |
+| `Ctrl+PgUp` / `Ctrl+PgDn` | previous / next tab of the column |
+| `Ctrl+\` | split the tab to the right |
+| `Ctrl+B` | collapse / expand the left sidebar |
+| `Shift+Enter` | new line in the prompt |
+| `Ctrl+Backspace` | delete the previous word |
+
+The panel takes these keys before Claude does, so inside the panel Claude's own `Ctrl+B` (background a task), `Ctrl+T` (task list; the right sidebar shows it) and `Ctrl+W` (delete word; use `Ctrl+Backspace`) are not available.
 
 ## Configuration
 
-Optional audio config at `~/.config/claude-panel/config.json`:
-
-```json
-{
-  "muteSfx": false,
-  "sfxVolume": 100
-}
-```
-
 Environment variables:
-- `CLAUDE_PANEL_CWD` — default working directory for new Claude sessions (default: `$HOME`)
-- `CLAUDE_PANEL_RUN` — runtime directory for hooks/status files (default: `$XDG_RUNTIME_DIR/claude-panel`)
-- `CLAUDE_PANEL_MUTE=1` — mute UI sound effects
-- `CLAUDE_PANEL_VOLUME=0.8` — adjust SFX volume (`0.0` to `1.5`)
+- `CLAUDE_PANEL_CWD` — default folder for new sessions (default: `$HOME`)
+- `CLAUDE_PANEL_RUN` — runtime folder for hook/status files (default: `$XDG_RUNTIME_DIR/claude-panel`)
+- `CLAUDE_PANEL_MUTE=1` / `CLAUDE_PANEL_VOLUME=0.8` — sound effects
 
-Pinned commands and pane toggles are saved in `~/.local/state/claude-panel/prefs.json`.
+Files:
+- `~/.local/state/claude-panel/prefs.json` — pinned commands, pane toggles, favorite folders, session groups
+- `~/.local/state/claude-panel/theme.json` — theme
+- `~/.cache/claude-panel/rate-limits.json` — last known plan usage (account-wide, shared by every tab)
 
-## Recompiling the Shader (Optional)
+Notes:
+- The launch animation starts from a fixed point under the Waybar icon (`startX` in `qml/ClaudeWelcomeOverlay.qml`); move it if your bar layout differs.
+- Code changes apply on `claude-panel restart` (live reload is off so edits never restart running sessions).
 
-A precompiled `.qsb` shader is included in `assets/shaders/claude_box_wipe.frag.qsb`. If you edit `assets/shaders/claude_box_wipe.frag`, recompile it with Qt 6's `qsb`:
+## Recompiling the shader (optional)
 
 ```bash
-qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
-  -o assets/shaders/claude_box_wipe.frag.qsb \
-  assets/shaders/claude_box_wipe.frag
+/usr/lib/qt6/bin/qsb --qt6 -o assets/shaders/claude_box_wipe.frag.qsb assets/shaders/claude_box_wipe.frag
 ```
+
+## What this fork changes
+
+Compared with upstream [`cc033b2`](https://github.com/lukpednoi/Claude-Panel/commit/cc033b2) (modified by aquino-pedro, November–December 2026; details in the commit history):
+
+- The corner dome became a Waybar module; the panel follows the focused monitor, sizes itself to the screen and stays below the bar.
+- Multiple sessions in tabs and VS Code-style editor groups, with an empty start screen.
+- Sessions sidebar: open tabs, session groups (with VS Code import), favorite folders, recent sessions.
+- Usage panel shaped like the VS Code extension's, shared across tabs.
+- Theme system (dark, light, matugen), terminal theme per session.
+- Keyboard shortcuts, collapsible sidebars, stop button, hover hints.
 
 ## Credits & License
 
-Extracted from [Anserin](https://github.com/lukpednoi/Anserin) by **lukpednoi**.  
+Claude Panel was created by **lukpednoi**, extracted from [Anserin](https://github.com/lukpednoi/Anserin). This fork is modified by **aquino-pedro**.
 Licensed under the **GNU Affero General Public License v3.0** — see [LICENSE.md](LICENSE.md).
+
+Claude and Claude Code are products of Anthropic. This project is not affiliated with Anthropic.

@@ -1,0 +1,17 @@
+{
+  "_comment": "Made by matugen from the wallpaper. Read by Claude Panel (Theme.qml) when Settings > Appearance > Follow wallpaper colors is on.",
+  "dark": {
+    "base0": "{{colors.surface_container_lowest.dark.hex}}",
+    "surface": "{{colors.surface.dark.hex}}",
+    "base1": "{{colors.on_surface.dark.hex}}",
+    "accent": "{{colors.primary.dark.hex}}",
+    "danger": "{{colors.error.dark.hex}}"
+  },
+  "light": {
+    "base0": "{{colors.surface_container_lowest.light.hex}}",
+    "surface": "{{colors.surface.light.hex}}",
+    "base1": "{{colors.on_surface.light.hex}}",
+    "accent": "{{colors.primary.light.hex}}",
+    "danger": "{{colors.error.light.hex}}"
+  }
+}

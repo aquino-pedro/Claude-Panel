@@ -1,0 +1,22 @@
+# Append to ~/.config/matugen/config.toml: the panel's palettes (light + dark) and the Waybar module's drawings
+# follow every wallpaper change. Copy the template files of this folder to ~/.config/matugen/templates/.
+
+[templates.claude-panel]
+input_path = '~/.config/matugen/templates/claude-panel.json'
+output_path = '~/.cache/claude-panel/matugen.json'
+
+[templates.claude-panel-clawd]
+input_path = '~/.config/matugen/templates/claude-panel-clawd.svg'
+output_path = '~/.cache/claude-panel/waybar/clawd.svg'
+
+[templates.claude-panel-clawd-step]
+input_path = '~/.config/matugen/templates/claude-panel-clawd-step.svg'
+output_path = '~/.cache/claude-panel/waybar/clawd-step.svg'
+
+[templates.claude-panel-clawd-off]
+input_path = '~/.config/matugen/templates/claude-panel-clawd-off.svg'
+output_path = '~/.cache/claude-panel/waybar/clawd-off.svg'
+
+[templates.claude-panel-clawd-alert]
+input_path = '~/.config/matugen/templates/claude-panel-clawd-alert.svg'
+output_path = '~/.cache/claude-panel/waybar/clawd-alert.svg'
